@@ -34,6 +34,9 @@ def main():
     canais = yt.channels().list(part="snippet", mine=True).execute().get("items", [])
     nome = canais[0]["snippet"]["title"] if canais else "nenhum"
     if CANAL not in nome.lower().replace(" ", ""): raise SystemExit(f"A autorizacao e do canal errado ({nome}). Nada foi publicado.")
+    try:
+        import configurar; configurar.preencher(yt)
+    except Exception as e: print("Canal nao preenchido:", e)
     subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000), "--som", som, "--modelo", modelo,
                     "--saida", "video.mp4", "--capa", "capa.jpg"], check=True)
     agendar = float(horas) >= 10; status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False}
