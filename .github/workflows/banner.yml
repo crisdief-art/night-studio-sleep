@@ -1,7 +1,7 @@
 name: banner
 on:
   workflow_dispatch:
-  push: {branches: [main], paths: [banner.png]}   # trocou o banner.png, troca no canal
+  push: {branches: [main], paths: [banner.png, .github/workflows/banner.yml]}   # trocou o banner.png, troca no canal
 permissions: {contents: read}
 jobs:
   banner:
@@ -10,7 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install google-api-python-client google-auth
+          sudo apt-get update && sudo apt-get install -y libcairo2
+          pip install numpy cairocffi google-api-python-client google-auth
           python configurar.py
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
