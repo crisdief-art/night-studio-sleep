@@ -1,8 +1,11 @@
 """Deixa uma playlist por som: converte as agrupadas e coloca cada video de 10 horas na sua. Nao apaga videos nem playlists."""
-import re, time
+import os, re, sys, time
 import catalogo as cat
-from publicar import conectar, paginas, por_na_playlist
+from publicar import conectar, paginas, por_capa, por_na_playlist
 yt, canal = conectar()
+if os.environ.get("CAPA"):   # id do video, som e abertura: refaz so a capa
+    import gerar
+    vid, som, modelo = os.environ["CAPA"].split(); gerar.capa("capa.jpg", som, modelo); por_capa(yt, vid); sys.exit()
 envios = canal["contentDetails"]["relatedPlaylists"]["uploads"]
 ids = [i["contentDetails"]["videoId"] for i in paginas(yt.playlistItems(), part="contentDetails", playlistId=envios)]
 som_de = {}

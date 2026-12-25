@@ -43,15 +43,17 @@ def gerar_video(tmp, seg, som, modelo):
     with open(lista, "w") as f: f.writelines(f"file '{os.path.basename(p)}'\n" for p in partes)
     return lista
 
+def capa(saida, som, modelo):
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-i", "-", "-vf", "scale=1280:720:flags=lanczos",
+        "-frames:v", "1", "-q:v", "2", "-update", "1", saida], input=visual.pixels(modelo, som, 8, capa=True), check=True)
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--horas", type=float, default=10); a.add_argument("--seed", type=int, default=1)
     a.add_argument("--som", choices=list(TEMAS), default="chuva"); a.add_argument("--modelo", choices=visual.MODELOS, default="persiana")
     a.add_argument("--saida", default="video.mp4"); a.add_argument("--capa")
     o = a.parse_args(); seg = int(o.horas * 3600)
-    if o.capa:
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-i", "-", "-vf", "scale=1280:720:flags=lanczos",
-            "-frames:v", "1", "-q:v", "2", "-update", "1", o.capa], input=visual.pixels(o.modelo, o.som, 8, capa=True), check=True)
+    if o.capa: capa(o.capa, o.som, o.modelo)
     tmp = tempfile.mkdtemp()
     try:
         audio = os.path.join(tmp, "audio.m4a"); gerar_audio(audio, seg, o.seed, o.som)

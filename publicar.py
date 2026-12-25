@@ -18,6 +18,17 @@ def por_na_playlist(yt, som, vid):
     yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=5)
     print("Playlist:", nome)
 
+def por_capa(yt, vid, tentativas=6):
+    """O YouTube as vezes recusa a capa logo apos o envio: espera e tenta de novo."""
+    from googleapiclient.http import MediaFileUpload
+    for n in range(tentativas):
+        try:
+            yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload("capa.jpg", mimetype="image/jpeg")).execute()
+            print("Capa enviada:", vid); return
+        except Exception:
+            if n == tentativas - 1: raise
+            time.sleep(30 * (n + 1))
+
 def conectar():
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -51,7 +62,7 @@ def main():
         "categoryId": "10", "defaultLanguage": "en"}, "status": status}, media_body=MediaFileUpload("video.mp4", mimetype="video/mp4", chunksize=16 << 20, resumable=True))
     r = None
     while r is None: _, r = req.next_chunk(num_retries=5)
-    for rotulo, f in (("Capa", lambda: yt.thumbnails().set(videoId=r["id"], media_body=MediaFileUpload("capa.jpg")).execute()),
+    for rotulo, f in (("Capa", lambda: por_capa(yt, r["id"])),
                       ("Playlist", lambda: float(horas) >= 10 and por_na_playlist(yt, som, r["id"]))):
         try: f()
         except Exception as e: print(rotulo, "nao enviada:", e)

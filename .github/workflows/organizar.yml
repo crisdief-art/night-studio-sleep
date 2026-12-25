@@ -1,6 +1,8 @@
 name: organizar
 on:
   workflow_dispatch:
+    inputs:
+      capa: {description: "Refazer so uma capa: id som abertura (vazio = arrumar playlists)", default: ""}
   workflow_run: {workflows: [lote], types: [completed]}   # arruma as playlists quando um lote termina
 permissions: {contents: read}
 jobs:
@@ -9,8 +11,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: pip install numpy cairocffi google-api-python-client google-auth && python organizar.py
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2 fontconfig
+          mkdir -p ~/.fonts && cp fontes/*.ttf ~/.fonts/ && fc-cache -f
+          pip install numpy cairocffi google-api-python-client google-auth
+          python organizar.py
         env:
+          CAPA: ${{ github.event.inputs.capa }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
