@@ -1,0 +1,51 @@
+"""Gera o video, envia ao canal NightShift Studio e agenda para as 16:00 (Brasilia)."""
+import datetime as dt, os, subprocess, sys, time
+import catalogo as cat
+CANAL = "nightshift"   # trava: nunca publica em outro canal
+
+def paginas(rec, **kw):
+    req = rec.list(maxResults=50, **kw)
+    while req:
+        res = req.execute(); yield from res.get("items", []); req = rec.list_next(req, res)
+
+def por_na_playlist(yt, som, vid):
+    nome = cat.playlist(som)
+    pid = next((p["id"] for p in paginas(yt.playlists(), part="snippet", mine=True) if p["snippet"]["title"] == nome), None)
+    if not pid:
+        pid = yt.playlists().insert(part="snippet,status", body={"snippet": {"title": nome, "defaultLanguage": "en",
+            "description": "10 hours each, BLACK SCREEN after 1:30. From NightShift Studio."}, "status": {"privacyStatus": "public"}}).execute()["id"]
+        time.sleep(15)
+    yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=5)
+    print("Playlist:", nome)
+
+def main():
+    if not all(os.environ.get(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")):
+        print("Chaves do YouTube ainda nao configuradas. Nada a fazer."); return
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload
+    agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
+    quando = agora.replace(hour=16, minute=0, second=0, microsecond=0)
+    if quando < agora + dt.timedelta(hours=2): quando += dt.timedelta(days=1)
+    horas = os.environ.get("HORAS") or "10"; dia = quando.date()
+    som = os.environ.get("SOM") or cat.som_do_dia(dia); modelo = os.environ.get("MODELO") or cat.modelo_do_dia(dia)
+    yt = build("youtube", "v3", credentials=Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
+        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token"))
+    canais = yt.channels().list(part="snippet", mine=True).execute().get("items", [])
+    nome = canais[0]["snippet"]["title"] if canais else "nenhum"
+    if CANAL not in nome.lower().replace(" ", ""): raise SystemExit(f"A autorizacao e do canal errado ({nome}). Nada foi publicado.")
+    subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000), "--som", som, "--modelo", modelo,
+                    "--saida", "video.mp4", "--capa", "capa.jpg"], check=True)
+    agendar = float(horas) >= 10; status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False}
+    if agendar: status["publishAt"] = quando.isoformat()
+    req = yt.videos().insert(part="snippet,status", body={"snippet": {"title": cat.titulo(som), "description": cat.descricao(som), "tags": cat.tags(som),
+        "categoryId": "10", "defaultLanguage": "en"}, "status": status}, media_body=MediaFileUpload("video.mp4", mimetype="video/mp4", chunksize=16 << 20, resumable=True))
+    r = None
+    while r is None: _, r = req.next_chunk(num_retries=5)
+    for rotulo, f in (("Capa", lambda: yt.thumbnails().set(videoId=r["id"], media_body=MediaFileUpload("capa.jpg")).execute()),
+                      ("Playlist", lambda: agendar and por_na_playlist(yt, som, r["id"]))):
+        try: f()
+        except Exception as e: print(rotulo, "nao enviada:", e)
+    print("Agendado:" if agendar else "Teste privado:", cat.titulo(som), "| abertura", modelo, f"| {quando:%d/%m %H:%M}", "https://youtu.be/" + r["id"])
+
+if __name__ == "__main__": main()
