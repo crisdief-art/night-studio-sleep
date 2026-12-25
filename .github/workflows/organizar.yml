@@ -1,0 +1,16 @@
+name: organizar
+on:
+  workflow_dispatch:
+  workflow_run: {workflows: [lote], types: [completed]}   # arruma as playlists quando um lote termina
+permissions: {contents: read}
+jobs:
+  organizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install numpy cairocffi google-api-python-client google-auth && python organizar.py
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

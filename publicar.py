@@ -13,27 +13,31 @@ def por_na_playlist(yt, som, vid):
     pid = next((p["id"] for p in paginas(yt.playlists(), part="snippet", mine=True) if p["snippet"]["title"] == nome), None)
     if not pid:
         pid = yt.playlists().insert(part="snippet,status", body={"snippet": {"title": nome, "defaultLanguage": "en",
-            "description": "10 hours each, BLACK SCREEN after 1:30. From Night Studio Sleep."}, "status": {"privacyStatus": "public"}}).execute()["id"]
+            "description": cat.descricao_playlist(som)}, "status": {"privacyStatus": "public"}}).execute()["id"]
         time.sleep(15)
     yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=5)
     print("Playlist:", nome)
 
+def conectar():
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    yt = build("youtube", "v3", credentials=Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
+        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token"))
+    canais = yt.channels().list(part="snippet,contentDetails", mine=True).execute().get("items", [])
+    nome = canais[0]["snippet"]["title"] if canais else "nenhum"
+    if CANAL not in nome.lower().replace(" ", ""): raise SystemExit(f"A autorizacao e do canal errado ({nome}). Nada foi publicado.")
+    return yt, canais[0]
+
 def main():
     if not all(os.environ.get(k) for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")):
         print("Chaves do YouTube ainda nao configuradas. Nada a fazer."); return
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
     quando = agora.replace(hour=16, minute=0, second=0, microsecond=0)
     if quando < agora + dt.timedelta(hours=2): quando += dt.timedelta(days=1)
     horas = os.environ.get("HORAS") or "10"; dia = quando.date()
     som = os.environ.get("SOM") or cat.som_do_dia(dia); modelo = os.environ.get("MODELO") or cat.modelo_do_dia(dia)
-    yt = build("youtube", "v3", credentials=Credentials(None, refresh_token=os.environ["YT_REFRESH_TOKEN"], client_id=os.environ["YT_CLIENT_ID"],
-        client_secret=os.environ["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token"))
-    canais = yt.channels().list(part="snippet", mine=True).execute().get("items", [])
-    nome = canais[0]["snippet"]["title"] if canais else "nenhum"
-    if CANAL not in nome.lower().replace(" ", ""): raise SystemExit(f"A autorizacao e do canal errado ({nome}). Nada foi publicado.")
+    yt, canal = conectar(); nome = canal["snippet"]["title"]
     try:
         import configurar; configurar.preencher(yt)
     except Exception as e: print("Canal nao preenchido:", e)
