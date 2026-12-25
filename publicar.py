@@ -38,18 +38,19 @@ def main():
         import configurar; configurar.preencher(yt)
     except Exception as e: print("Canal nao preenchido:", e)
     if float(horas) == 0: print("Acesso ao canal OK:", nome); return   # so confere, nao envia nada
-    subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000), "--som", som, "--modelo", modelo,
+    subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000 + 1000003 * list(cat.SONS).index(som)), "--som", som, "--modelo", modelo,
                     "--saida", "video.mp4", "--capa", "capa.jpg"], check=True)
-    agendar = float(horas) >= 10; status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False}
+    publico = os.environ.get("MODO") == "publico" and float(horas) >= 10   # lote: sai na hora
+    agendar = float(horas) >= 10 and not publico; status = {"privacyStatus": "public" if publico else "private", "selfDeclaredMadeForKids": False}
     if agendar: status["publishAt"] = quando.isoformat()
     req = yt.videos().insert(part="snippet,status", body={"snippet": {"title": cat.titulo(som), "description": cat.descricao(som), "tags": cat.tags(som),
         "categoryId": "10", "defaultLanguage": "en"}, "status": status}, media_body=MediaFileUpload("video.mp4", mimetype="video/mp4", chunksize=16 << 20, resumable=True))
     r = None
     while r is None: _, r = req.next_chunk(num_retries=5)
     for rotulo, f in (("Capa", lambda: yt.thumbnails().set(videoId=r["id"], media_body=MediaFileUpload("capa.jpg")).execute()),
-                      ("Playlist", lambda: agendar and por_na_playlist(yt, som, r["id"]))):
+                      ("Playlist", lambda: float(horas) >= 10 and por_na_playlist(yt, som, r["id"]))):
         try: f()
         except Exception as e: print(rotulo, "nao enviada:", e)
-    print("Agendado:" if agendar else "Teste privado:", cat.titulo(som), "| abertura", modelo, f"| {quando:%d/%m %H:%M}", "https://youtu.be/" + r["id"])
+    print("Publicado:" if publico else "Agendado:" if agendar else "Teste privado:", cat.titulo(som), "| abertura", modelo, f"| {quando:%d/%m %H:%M}" if agendar else "|", "https://youtu.be/" + r["id"])
 
 if __name__ == "__main__": main()

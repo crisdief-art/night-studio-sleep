@@ -40,7 +40,7 @@ SONS = {
  "teta_mix": ("Theta 5 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 5 Hz beat under soft noise. Stereo headphones required.", B),
 }
 # Os dias sao trocados em relacao ao Midnight Rain: os dois canais nunca lancam o mesmo som no mesmo dia.
-POPULARES = ["marrom", "chuva", "f528", "trovao", "delta_mix", "janela", "f432", "barraca", "delta"]
+POPULARES = ["delta_mix", "janela", "barraca", "delta", "marrom", "chuva", "f528", "trovao", "f432"]   # os 5 ultimos sairam no lote de estreia
 NOVOS = ["mar", "f174", "ventilador", "verde", "lareira", "teta", "carro", "f639", "cinza", "aviao", "f396", "riacho", "rosa", "teta_mix",
          "vento", "f777", "branco", "coracao", "f285", "grilos", "deltamar", "azul", "f741", "violeta", "f888"]
 INICIO = dt.date(2026, 12, 26)

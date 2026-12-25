@@ -1,0 +1,32 @@
+name: lote
+on: workflow_dispatch   # so quando for pedido: publica na hora, um video por som
+permissions: {contents: read}
+jobs:
+  lote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {som: marrom, modelo: cidade}
+          - {som: f432, modelo: lua}
+          - {som: trovao, modelo: persiana}
+          - {som: f528, modelo: relogio}
+          - {som: chuva, modelo: horizonte}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2 fontconfig
+          mkdir -p ~/.fonts && cp fontes/*.ttf ~/.fonts/ && fc-cache -f
+          pip install numpy cairocffi google-api-python-client google-auth
+          python publicar.py
+        env:
+          HORAS: "10"
+          MODO: publico
+          SOM: ${{ matrix.som }}
+          MODELO: ${{ matrix.modelo }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
