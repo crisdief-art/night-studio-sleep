@@ -37,6 +37,7 @@ def main():
     try:
         import configurar; configurar.preencher(yt)
     except Exception as e: print("Canal nao preenchido:", e)
+    if float(horas) == 0: print("Acesso ao canal OK:", nome); return   # so confere, nao envia nada
     subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000), "--som", som, "--modelo", modelo,
                     "--saida", "video.mp4", "--capa", "capa.jpg"], check=True)
     agendar = float(horas) >= 10; status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False}

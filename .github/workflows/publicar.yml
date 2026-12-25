@@ -5,7 +5,7 @@ on:
     - cron: "23 13 * * *"   # 10:23: reserva, so se o envio da noite falhou
   workflow_dispatch:
     inputs:
-      horas: {description: "Duracao em horas (0.05 = teste privado)", default: "0.05"}
+      horas: {description: "Duracao em horas (0 = so confere o acesso; 0.05 = teste privado)", default: "0.05"}
       som: {description: "Som (vazio = o do dia)", default: ""}
       modelo: {description: "Abertura: persiana, cidade, lua, relogio, horizonte (vazio = a do dia)", default: ""}
 permissions: {contents: read, actions: read}
