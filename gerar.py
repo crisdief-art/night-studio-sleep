@@ -51,8 +51,8 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--horas", type=float, default=10); a.add_argument("--seed", type=int, default=1)
     a.add_argument("--som", choices=list(TEMAS), default="chuva"); a.add_argument("--modelo", choices=visual.MODELOS, default="persiana")
-    a.add_argument("--saida", default="video.mp4"); a.add_argument("--capa")
-    o = a.parse_args(); seg = int(o.horas * 3600)
+    a.add_argument("--saida", default="video.mp4"); a.add_argument("--capa"); a.add_argument("--frase", default="The world is awake. You can rest now.")
+    o = a.parse_args(); visual.FRASE = o.frase; seg = int(o.horas * 3600)
     if o.capa: capa(o.capa, o.som, o.modelo)
     tmp = tempfile.mkdtemp()
     try:

@@ -37,6 +37,22 @@ def texto(c, s, x, y, tam, k=CREME, forte=False, alinha="e", largura=None, esp=0
     for ch in (s if esp else [s]):
         c.move_to(x, y); c.show_text(ch); x += c.text_extents(ch)[4] + esp
 
+FRASE = ""   # frase da noite, definida pelo gerar.py
+def frase(c, x, y, tam, largura, alinha="e", linhas=2, k=CREME):
+    """Escreve a frase da noite em ate `linhas` linhas equilibradas; diminui a letra se nao couber."""
+    if not FRASE: return
+    ps = FRASE.split(); c.select_font_face("Poppins Light", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    while True:
+        c.set_font_size(tam); mede = lambda s: c.text_extents(s)[4]
+        if mede(FRASE) <= largura: ls = [FRASE]; break
+        ops = [[" ".join(ps[:i]), " ".join(ps[i:])] for i in range(1, len(ps))]
+        frases = [o for o in ops if o[0][-1] in ".,"]   # prefere quebrar na pontuacao
+        ls = min(frases or ops, key=lambda o: max(map(mede, o)))
+        if max(map(mede, ls)) > largura: ls = min(ops, key=lambda o: max(map(mede, o)))
+        if linhas > 1 and max(map(mede, ls)) <= largura: break
+        tam -= 2
+    for i, s in enumerate(ls): texto(c, s, x, y + i * tam * 1.35, tam, k, alinha=alinha)
+
 def contagem(c, t, x, y, tam, k=CREME, alinha="e", forte=True):
     """Algarismos em casas fixas: a contagem nao treme."""
     r = max(0, math.ceil(DUR - t)); s = f"{r // 60}:{r % 60:02d}"
@@ -120,8 +136,8 @@ def persiana(c, som, t, p, capa):
     if capa:
         texto(c, a, 80, 380, 230, CREME, True, largura=930); texto(c, b, 80, 600, 230, k, True, largura=930)
         texto(c, "10 HOURS", 84, 755, 100, OURO, True); texto(c, "BLACK SCREEN", 84, 850, 72, CREME, True); marca(c, 60, 40, 130); return
-    marca(c, 70, 60, 190); texto(c, a, 100, 470, 120, CREME, True, largura=800); texto(c, b, 100, 595, 120, k, True, largura=800)
-    onda(c, som, t, 104, 670, 420, 70, k); texto(c, "Black screen in", 100, 800, 44, OURO); contagem(c, t, 92, 960, 170)
+    marca(c, 70, 60, 190); texto(c, a, 100, 385, 112, CREME, True, largura=800); texto(c, b, 100, 502, 112, k, True, largura=800)
+    onda(c, som, t, 104, 568, 420, 60, k); frase(c, 100, 712, 46, 800); texto(c, "Black screen in", 100, 868, 40, OURO); contagem(c, t, 94, 1005, 145)
 
 # ---------- 2. as janelas da cidade apagam uma a uma ----------
 def _predios():
@@ -151,7 +167,7 @@ def cidade(c, som, t, p, capa):
         c.set_source(g); c.rectangle(0, 0, W, 860); c.fill()
         texto(c, f"{a} {b}", W / 2, 330, 250, CREME, True, "m", 1760); texto(c, "10 HOURS", W / 2, 520, 140, OURO, True, "m")
         texto(c, "BLACK SCREEN", W / 2, 640, 84, CREME, True, "m", esp=8); marca(c, W / 2, 20, 120, "m"); return
-    marca(c, W - 60, 40, 180, "d"); contagem(c, t, 90, 270, 250); texto(c, "until black screen", 104, 345, 46, OURO)
+    marca(c, W - 60, 40, 180, "d"); contagem(c, t, 90, 270, 250); texto(c, "until black screen", 104, 345, 46, OURO); frase(c, 104, 428, 46, 1180, linhas=1)
     texto(c, f"{a} {b}", 1816, 330, 76, CREME, True, "d", 900); onda(c, som, t, 1396, 400, 420, 66, k)
 
 # ---------- 3. a sombra cobre a lua ----------
@@ -172,12 +188,12 @@ def lua(c, som, t, p, capa):
         texto(c, a, 80, 420, 240, CREME, True, largura=960); texto(c, b, 80, 640, 240, k, True, largura=960)
         texto(c, "10 HOURS  BLACK SCREEN", 86, 780, 70, OURO, True, largura=900); marca(c, 60, 60, 140); return
     texto(c, a, 540, 490, 100, CREME, True, "d", 440); texto(c, b, 540, 595, 100, k, True, "d", 440)
-    texto(c, "Black screen in", 1380, 430, 40, OURO); contagem(c, t, 1374, 575, 150)
+    texto(c, "Black screen in", 1380, 430, 40, OURO); contagem(c, t, 1374, 575, 150); frase(c, W / 2, 112, 50, 1600, "m", 1)
     onda(c, som, t, 760, 900, 400, 60, k); marca(c, W / 2, 940, 120, "m")
 
 # ---------- 4. noventa tracos de um relogio apagam, um por segundo ----------
 def relogio(c, som, t, p, capa):
-    k = cor(som); a, b = nome_de(som); x, y, R = (500, 540, 400) if capa else (960, 540, 450)
+    k = cor(som); a, b = nome_de(som); x, y, R = (500, 540, 400) if capa else (560, 540, 450)
     c.set_source(degrade(c, 0, H, mix(mix(k, NOITE, .80), NOITE, p), NOITE)); c.paint(); halo(c, x, y, 760, k, .30 * (1 - p))
     if som in CHUVA: chover(c, t, 0, W, H, k, .30)
     el = 30 if capa else t; c.set_line_cap(cairo.LINE_CAP_ROUND)
@@ -190,7 +206,7 @@ def relogio(c, som, t, p, capa):
         texto(c, a, 990, 440, 220, CREME, True, largura=860); texto(c, b, 990, 650, 220, k, True, largura=860)
         texto(c, "BLACK SCREEN", 996, 780, 84, OURO, True); marca(c, 960, 60, 140); return
     texto(c, f"{a} {b}", x, 400, 62, k, True, "m", 620); contagem(c, t, x, 610, 210, alinha="m")
-    texto(c, "black screen soon", x, 690, 42, OURO, alinha="m"); onda(c, som, t, x - 170, 780, 340, 60, k); marca(c, 50, 40, 150)
+    texto(c, "black screen soon", x, 690, 42, OURO, alinha="m"); onda(c, som, t, x - 170, 780, 340, 60, k); marca(c, 1130, 180, 220); frase(c, 1150, 580, 62, 690)
 
 # ---------- 5. o sol se poe atras das montanhas ----------
 def horizonte(c, som, t, p, capa):
@@ -210,7 +226,7 @@ def horizonte(c, som, t, p, capa):
     if capa:
         texto(c, a, 80, 380, 250, CREME, True, largura=1100); texto(c, b, 80, 610, 250, CREME, True, largura=1100)
         texto(c, "10 HOURS", 84, 860, 130, OURO, True); texto(c, "BLACK SCREEN", 84, 980, 90, CREME, True); marca(c, W - 60, 40, 140, "d"); return
-    texto(c, f"{a} {b}", W / 2, 190, 116, CREME, True, "m", 1300); texto(c, "The world is awake. You can rest now.", W / 2, 262, 42, CREME, alinha="m")
+    texto(c, f"{a} {b}", W / 2, 190, 116, CREME, True, "m", 1300); frase(c, W / 2, 272, 48, 1500, "m", 1)
     onda(c, som, t, 90, 905, 360, 60, mix(k, CREME, .4)); marca(c, 60, 930, 130)
     texto(c, "Black screen in", 1830, 850, 40, OURO, alinha="d"); contagem(c, t, 1836, 1000, 160, alinha="d")
 

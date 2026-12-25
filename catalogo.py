@@ -51,6 +51,15 @@ def som_do_dia(dia):
 def modelo_do_dia(dia):
     n = (dia - INICIO).days
     return MODELOS[(n + n // 50) % len(MODELOS)]
+# Frase da noite nos 1:30 da abertura: escritas para o canal, inspiradas em ensinamentos budistas
+# (atencao a respiracao, desapego, impermanencia, bondade amorosa). Nao sao citacoes de Buda.
+FRASES = ["May you be safe. May you sleep in peace.", "Breathe in calm. Breathe out the day.", "Everything passes. Let this day pass too.",
+    "Thoughts are clouds. Let them drift by.", "Let go of today. Tonight is for rest.", "Peace begins with one slow breath.",
+    "Be kind to yourself. Rest is part of the path.", "Like still water, let your mind grow clear.", "This moment is enough. You are enough.",
+    "May all beings sleep peacefully tonight.", "Set down what is heavy. Morning can wait.", "A quiet mind is a gentle place to sleep.",
+    "Nothing to hold. Nowhere to be. Just rest.", "With a loving heart, sleep comes softly.", "Let compassion be your blanket tonight.",
+    "Every night is a chance to begin again."]
+def frase_do_dia(dia): return FRASES[(dia - INICIO).days % len(FRASES)]
 def titulo(som):
     nome, fim, _, _ = SONS[som]; return f"{nome} for Sleep | Black Screen 10 Hours | {fim}"[:100]
 def descricao(som):

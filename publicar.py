@@ -58,7 +58,7 @@ def main():
     except Exception as e: print("Canal nao preenchido:", e)
     if float(horas) == 0: print("Acesso ao canal OK:", nome); return   # so confere, nao envia nada
     subprocess.run([sys.executable, "gerar.py", "--horas", horas, "--seed", str(dia.toordinal() + 5000000 + 1000003 * list(cat.SONS).index(som)), "--som", som, "--modelo", modelo,
-                    "--saida", "video.mp4", "--capa", "capa.jpg"], check=True)
+                    "--saida", "video.mp4", "--capa", "capa.jpg", "--frase", os.environ.get("FRASE") or cat.frase_do_dia(dia)], check=True)
     publico = os.environ.get("MODO") == "publico" and float(horas) >= 10   # lote: sai na hora
     agendar = float(horas) >= 10 and not publico; status = {"privacyStatus": "public" if publico else "private", "selfDeclaredMadeForKids": False}
     if agendar: status["publishAt"] = quando.isoformat()
