@@ -1,8 +1,8 @@
 name: publicar
 on:
   schedule:
-    - cron: "43 1 * * *"    # 22:43 em Brasilia: envia o video que estreia as 16:00 do dia seguinte
-    - cron: "23 13 * * *"   # 10:23: reserva, so se o envio da noite falhou
+    - cron: "43 17 * * *"   # 14:43 em Brasilia: envia o video que estreia as 3:00 da manha seguinte
+    - cron: "23 22 * * *"   # 19:23: reserva, so se o envio da tarde falhou
   workflow_dispatch:
     inputs:
       horas: {description: "Duracao em horas (0 = so confere o acesso; 0.05 = teste privado)", default: "0.05"}
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Reserva so roda se o envio principal falhou
-        if: github.event.schedule == '23 13 * * *'
+        if: github.event.schedule == '23 22 * * *'
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           OK=$(gh run list -w publicar -e schedule --created "$(date -u +%F)" --json conclusion -q '[.[]|select(.conclusion=="success")]|length')

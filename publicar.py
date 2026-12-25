@@ -1,4 +1,4 @@
-"""Gera o video, envia ao canal Night Studio Sleep e agenda para as 16:00 (Brasilia)."""
+"""Gera o video, envia ao canal Night Studio Sleep e agenda para as 3:00 da manha (Brasilia)."""
 import datetime as dt, os, subprocess, sys, time
 import catalogo as cat
 CANAL = "nightstudiosleep"   # trava: nunca publica em outro canal
@@ -17,6 +17,11 @@ def por_na_playlist(yt, som, vid):
         time.sleep(15)
     yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=5)
     print("Playlist:", nome)
+
+HORA = 3   # estreia as 3h da manha de Brasilia
+def estreia(agora):
+    q = agora.replace(hour=HORA, minute=0, second=0, microsecond=0)
+    return q if q >= agora + dt.timedelta(hours=1) else q + dt.timedelta(days=1)
 
 def por_capa(yt, vid, tentativas=6):
     """O YouTube as vezes recusa a capa logo apos o envio: espera e tenta de novo."""
@@ -44,8 +49,7 @@ def main():
         print("Chaves do YouTube ainda nao configuradas. Nada a fazer."); return
     from googleapiclient.http import MediaFileUpload
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
-    quando = agora.replace(hour=16, minute=0, second=0, microsecond=0)
-    if quando < agora + dt.timedelta(hours=2): quando += dt.timedelta(days=1)
+    quando = estreia(agora)
     horas = os.environ.get("HORAS") or "10"; dia = quando.date()
     som = os.environ.get("SOM") or cat.som_do_dia(dia); modelo = os.environ.get("MODELO") or cat.modelo_do_dia(dia)
     yt, canal = conectar(); nome = canal["snippet"]["title"]
