@@ -74,13 +74,14 @@ Keep the volume low and comfortable. This is relaxation audio, not a medical tre
 def tags(som):
     n = SONS[som][0].lower()
     return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleeper", "night studio sleep"]
-# Uma playlist por som, como no Midnight Rain (sons parecidos dividem a mesma)
-FAMILIA = {"barraca": "chuva", "carro": "chuva", "vento": "grilos", "ventilador": "branco",
-           "teta": "delta", "deltamar": "delta", "delta_mix": "delta", "teta_mix": "delta"}
-NOMES = {"chuva": "Soft Rain Sounds", "trovao": "Rain and Thunder", "janela": "Rain on Window", "grilos": "Night Crickets & Wind",
-         "branco": "White Noise & Fan Sound", "delta": "Binaural Sync: Delta & Theta", "mar": "Ocean Waves", "riacho": "Forest Stream"}
+# Uma playlist por som, como no Midnight Rain (so variacoes do mesmo som ou da mesma frequencia ficam juntas)
+FAMILIA = {"barraca": "chuva", "carro": "chuva", "deltamar": "delta", "delta_mix": "delta", "teta_mix": "teta"}
+NOMES = {"chuva": "Rain Sounds", "delta": "Delta Waves Binaural Sync", "teta": "Theta Waves Binaural Sync"}
 def playlist(som):
     s = FAMILIA.get(som, som); return f"{NOMES.get(s, SONS[s][0])} for Sleep | 10 Hours Black Screen"
 def descricao_playlist(som):
-    return f"{SONS[FAMILIA.get(som, som)][2]} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every day on Night Studio Sleep."
+    s = FAMILIA.get(som, som)
+    texto = {"delta": "Binaural delta beats for sleep. Stereo headphones required.", "teta": "Binaural theta beats for sleep. Stereo headphones required.",
+             "chuva": "Gentle rain, rain on a tent and rain in a car."}.get(s, SONS[s][2])
+    return f"{texto} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every day on Night Studio Sleep."
 ANTIGAS = [f"{g} | 10 Hours Black Screen" for g in (R, N, W, H, B, A)]   # agrupadas: o organizar.py converte
