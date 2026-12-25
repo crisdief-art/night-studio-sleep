@@ -1,4 +1,4 @@
-"""NightShift Studio - cinco aberturas de 1:30 (e cinco capas). Em todas, a cena apaga aos poucos ate a tela preta."""
+"""Night Studio Sleep - cinco aberturas de 1:30 (e cinco capas). Em todas, a cena apaga aos poucos ate a tela preta."""
 import math, os, random
 import cairocffi as cairo
 from temas import TEMAS

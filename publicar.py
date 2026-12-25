@@ -1,7 +1,7 @@
-"""Gera o video, envia ao canal NightShift Studio e agenda para as 16:00 (Brasilia)."""
+"""Gera o video, envia ao canal Night Studio Sleep e agenda para as 16:00 (Brasilia)."""
 import datetime as dt, os, subprocess, sys, time
 import catalogo as cat
-CANAL = "nightshift"   # trava: nunca publica em outro canal
+CANAL = "nightstudiosleep"   # trava: nunca publica em outro canal
 
 def paginas(rec, **kw):
     req = rec.list(maxResults=50, **kw)
@@ -13,7 +13,7 @@ def por_na_playlist(yt, som, vid):
     pid = next((p["id"] for p in paginas(yt.playlists(), part="snippet", mine=True) if p["snippet"]["title"] == nome), None)
     if not pid:
         pid = yt.playlists().insert(part="snippet,status", body={"snippet": {"title": nome, "defaultLanguage": "en",
-            "description": "10 hours each, BLACK SCREEN after 1:30. From NightShift Studio."}, "status": {"privacyStatus": "public"}}).execute()["id"]
+            "description": "10 hours each, BLACK SCREEN after 1:30. From Night Studio Sleep."}, "status": {"privacyStatus": "public"}}).execute()["id"]
         time.sleep(15)
     yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=5)
     print("Playlist:", nome)

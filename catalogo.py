@@ -1,4 +1,4 @@
-"""Titulos, textos, tags, playlists e a escala diaria do NightShift Studio (tudo em ingles, sem datas)."""
+"""Titulos, textos, tags, playlists e a escala diaria do Night Studio Sleep (tudo em ingles, sem datas)."""
 import datetime as dt
 from visual import MODELOS
 # som: (nome no titulo, complemento, texto, playlist)
@@ -59,19 +59,19 @@ def descricao(som):
 
 {texto}
 
-Made for night shift workers, day sleepers and anyone who needs a dark, quiet room.
+Made for light sleepers, night shift workers and anyone who needs a dark, quiet room.
 
 0:00 The lights go down
 1:30 Black screen until the end
 
 The world is awake. You can rest now.
 
-NightShift Studio posts new sleep sounds every day. Subscribe and keep one ready for your next rest.
+Night Studio Sleep posts new sleep sounds every day. Subscribe and keep one ready for your next rest.
 
 Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. The sound is digitally generated.
 
-#blackscreen #sleepsounds #nightshift"""
+#blackscreen #sleepsounds #deepsleep"""
 def tags(som):
     n = SONS[som][0].lower()
-    return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleeper", "nightshift studio"]
+    return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleeper", "night studio sleep"]
 def playlist(som): return f"{SONS[som][3]} | 10 Hours Black Screen"

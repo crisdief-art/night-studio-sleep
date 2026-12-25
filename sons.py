@@ -1,4 +1,4 @@
-"""NightShift Studio - sons (mesma receita aprovada)."""
+"""Night Studio Sleep - sons (mesma receita aprovada)."""
 import subprocess
 import numpy as np
 

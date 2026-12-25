@@ -1,4 +1,4 @@
-"""NightShift Studio - video de 10 horas: abertura de 1:30 e depois tela preta.
+"""Night Studio Sleep - video de 10 horas: abertura de 1:30 e depois tela preta.
 Uso: python gerar.py --som marrom --modelo cidade --horas 10 --seed 1 --saida video.mp4 --capa capa.jpg"""
 import argparse, os, shutil, subprocess, tempfile
 import numpy as np
