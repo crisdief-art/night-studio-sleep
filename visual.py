@@ -215,3 +215,7 @@ def horizonte(c, som, t, p, capa):
 def quadro(modelo, som, t, capa=False):
     s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s)
     globals()[modelo](c, som, t, .34 if capa else min(1, t / (DUR - 2)), capa); s.flush(); return s
+
+def pixels(modelo, som, t, capa=False):
+    """Copia os pixels com a imagem ainda viva na memoria (sem isso o servidor pode travar)."""
+    s = quadro(modelo, som, t, capa); b = bytes(s.get_data()); s.finish(); return b

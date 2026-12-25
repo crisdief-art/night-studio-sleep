@@ -15,7 +15,7 @@ def abertura(saida, som, modelo, seg):
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-vf",
         f"fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 2, 0)}:d=2," + COR, *X264, saida], stdin=subprocess.PIPE)
     for q in range(seg * FPS):
-        ff.stdin.write(bytes(visual.quadro(modelo, som, q / FPS).get_data()))
+        ff.stdin.write(visual.pixels(modelo, som, q / FPS))
     ff.stdin.close()
     if ff.wait(): raise SystemExit("Erro no ffmpeg (abertura)")
 
@@ -51,7 +51,7 @@ if __name__ == "__main__":
     o = a.parse_args(); seg = int(o.horas * 3600)
     if o.capa:
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-i", "-", "-vf", "scale=1280:720:flags=lanczos",
-            "-frames:v", "1", "-q:v", "2", "-update", "1", o.capa], input=bytes(visual.quadro(o.modelo, o.som, 8, capa=True).get_data()), check=True)
+            "-frames:v", "1", "-q:v", "2", "-update", "1", o.capa], input=visual.pixels(o.modelo, o.som, 8, capa=True), check=True)
     tmp = tempfile.mkdtemp()
     try:
         audio = os.path.join(tmp, "audio.m4a"); gerar_audio(audio, seg, o.seed, o.som)
