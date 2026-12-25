@@ -35,7 +35,7 @@ SONS = {
  "f888": ("888 Hz", "High Soft Drone for Deep Rest", "A higher, softer tone. Best at a very low volume.", H),
  "delta": ("Delta 2 Hz", "PURE Binaural Sync, No Noise", "PURE version: two tones only, 2 Hz apart. Stereo headphones required.", B),
  "teta": ("Theta 5 Hz", "PURE Binaural Sync, No Noise", "PURE version: two tones only, 5 Hz apart. Stereo headphones required.", B),
- "deltamar": ("Deep Delta 1.5 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 1.5 Hz beat under soft noise. Stereo headphones required.", B),
+ "deltamar": ("Deep Delta 1.5 Hz", "PURE Binaural Sync, No Noise", "PURE version: two tones only, 1.5 Hz apart. Stereo headphones required.", B),
  "delta_mix": ("Delta 2 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 2 Hz beat under soft noise. Stereo headphones required.", B),
  "teta_mix": ("Theta 5 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 5 Hz beat under soft noise. Stereo headphones required.", B),
 }

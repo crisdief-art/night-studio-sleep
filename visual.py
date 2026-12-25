@@ -53,6 +53,8 @@ def marca(c, x, y, alt, alinha="e"):
 
 def onda(c, som, t, x, y, larg, alt, k):
     """Assinatura do som: cada familia tem o seu desenho."""
+    if som in BINAURAIS:   # sem fone o binaural quase nao se ouve no celular
+        texto(c, "Stereo headphones required", x + larg / 2, y - alt / 2 - 16 if y > 880 else y + alt / 2 + 40, 32, CREME, alinha="m")
     c.set_source_rgb(*k); c.set_line_cap(cairo.LINE_CAP_ROUND)
     if som in CHUVA:
         r = random.Random(3)
