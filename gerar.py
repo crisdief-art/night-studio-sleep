@@ -16,10 +16,15 @@ PASTA_3D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "abertura")
 AQUI = os.path.dirname(PASTA_3D)
 POPPINS = os.path.join(AQUI, "fontes", "Poppins-Bold.ttf")
 
-def _quadro3d(arq, t):
+# Tempo do lado de fora da janela (26/12/2026): chuva e neve em 3D (abertura/clima.html), so nas frestas da persiana (ceu-mascara.mp4)
+CLIMA = {"chuva": "chuva", "mata": "chuva", "barraca": "chuva", "carro": "chuva", "janela": "chuva", "chuvaforte": "chuvavento", "chuvavento": "chuvavento",
+         "trovao": "trovao", "trovaolonge": "trovao", "tempestade": "tempestade", "nevasca": "nevasca", "neve": "neve"}
+CX, CY, CW, CH = 1096, 40, 440, 660   # pedaco do quadro onde fica a janela
+
+def _quadro3d(arq, t, w=1920, h=1080):
     b = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", os.path.join(PASTA_3D, arq), "-frames:v", "1", "-vf", "scale=in_color_matrix=bt709:in_range=tv",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
-    return np.frombuffer(b, np.uint8).reshape(1080, 1920, 3) / 255.0
+    return np.frombuffer(b, np.uint8).reshape(h, w, 3) / 255.0
 
 def _letreiro(im, xy, s, tam, cor, larg, anc="lm", brilho=None):
     """Letra enorme com sombra; diminui se nao couber."""
@@ -38,7 +43,11 @@ def _selo(im, x, y, s, tam, fundo, cor, meio=False):
 def capa_3d(saida, som):
     """Miniatura chamativa (aprovada em 25/12/2026): letras enormes ao lado da janela em 3D, na cor do som."""
     nome, _, cor = TEMAS[som]; k = np.array(cor) / max(cor)
-    f = 1 - (1 - np.clip(_quadro3d("janela-cor.mp4", 9) * k * 1.9, 0, 1)) * (1 - np.clip(_quadro3d("janela-fixa.mp4", 9) * 1.3, 0, 1))
+    q1, q2 = _quadro3d("janela-cor.mp4", 9) * k * 1.9, _quadro3d("janela-fixa.mp4", 9) * 1.3
+    f = 1 - (1 - np.clip(q1, 0, 1)) * (1 - np.clip(q2, 0, 1))
+    if som in CLIMA:   # chuva ou neve bem visivel na capa
+        m = _quadro3d("ceu-mascara.mp4", 9, CW, CH); c = _quadro3d(f"clima-{CLIMA[som]}.mp4", 4.2, CW, CH); j = np.s_[CY:CY + CH, CX:CX + CW]
+        f[j] = f[j] * (1 - m) + np.clip(c * 2.6 * (.55 + .45 * k), 0, 1) * m
     im = Image.fromarray((f * 255).astype(np.uint8)).crop((430, 0, 1720, 726)).resize((1920, 1080), Image.BICUBIC).convert("RGBA")
     g = Image.new("L", (1920, 1)); g.putdata([int(150 * max(0, 1 - x / 1000)) for x in range(1920)])
     s = Image.new("RGBA", im.size, (4, 6, 16, 255)); s.putalpha(g.resize(im.size)); im.alpha_composite(s)
@@ -53,10 +62,16 @@ def abertura_3d(saida, som, seg):
     forte = [c / max(TEMAS[som][2]) for c in TEMAS[som][2]]; noite = (.35, .45, 1.)
     r, g, b = [.72 * c ** 1.3 + .22 * n for c, n in zip(forte, noite)]
     vel = f"setpts=PTS*{seg / INTRO:.5f}"
+    rgb = "scale=in_color_matrix=bt709:in_range=tv,format=gbrp"; extra, tempo = [], "[c0]null[c];"
+    if som in CLIMA:   # as nuvens cobrem a lua e a chuva (ou neve) cai do lado de fora, atras da persiana
+        extra = ["-i", os.path.join(PASTA_3D, "ceu-mascara.mp4"), "-stream_loop", "-1", "-i", os.path.join(PASTA_3D, f"clima-{CLIMA[som]}.mp4")]
+        kr, kg, kb = [1.7 * (.6 + .4 * x) for x in forte]
+        tempo = (f"[c0]split[c1][c2];[c2]crop={CW}:{CH}:{CX}:{CY}[lc];[3:v]{vel},fps={FPS_V},{rgb}[m];[4:v]{rgb},colorchannelmixer=rr={kr:.3f}:gg={kg:.3f}:bb={kb:.3f}[k];"
+                 f"[lc][k][m]maskedmerge[jn];[c1][jn]overlay={CX}:{CY}:format=gbrp:shortest=1[c];")
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-i", os.path.join(PASTA_3D, "janela-cor.mp4"), "-i", os.path.join(PASTA_3D, "janela-fixa.mp4"),
-        "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-filter_complex",
-        f"[0:v]{vel},scale=in_color_matrix=bt709:in_range=tv,format=gbrp,colorchannelmixer=rr={r:.3f}:gg={g:.3f}:bb={b:.3f}[a];"
-        f"[1:v]{vel},scale=in_color_matrix=bt709:in_range=tv,format=gbrp[l];[a][l]blend=all_mode=screen[c];[c][2:v]overlay=alpha=premultiplied:format=gbrp[v];"
+        "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(FPS), "-i", "-", *extra, "-filter_complex",
+        f"[0:v]{vel},fps={FPS_V},scale=in_color_matrix=bt709:in_range=tv,format=gbrp,colorchannelmixer=rr={r:.3f}:gg={g:.3f}:bb={b:.3f}[a];"
+        f"[1:v]{vel},fps={FPS_V},{rgb}[l];[a][l]blend=all_mode=screen[c0];" + tempo + "[c][2:v]overlay=alpha=premultiplied:format=gbrp[v];"
         f"[v]fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 2, 0)}:d=2,{COR}[f]",
         "-map", "[f]", "-t", str(seg), *X264, saida], stdin=subprocess.PIPE)
     for q in range(seg * FPS):
