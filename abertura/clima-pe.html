@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf8><style>*{margin:0}body{background:#000}</style>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+const q=new URLSearchParams(location.search),tipo=q.get('t'),[VX,VY,VW,VH]=q.get('v').split(',').map(Number),L=10;
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(VW,VH);document.body.append(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(57.2,9/16,.1,100);const PX=2.15;const cam=()=>{C.position.set(PX,2.6,7);C.lookAt(PX,2.27,0)};cam();C.setViewOffset(1080,1920,VX,VY,VW,VH);
+let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const neve=tipo=='neve'||tipo=='nevasca',forte=['tempestade','nevasca','chuvavento'].includes(tipo);
+// nuvens que passam devagar e fecham o ciclo em 10 s; claro da lua por tras; clarao suave e distante na tempestade
+const U={t:{value:0},n:{value:neve?1:0},f:{value:tipo=='tempestade'?1:tipo=='trovao'?.6:0}};
+const ceu=new T.Mesh(new T.PlaneGeometry(14,14),new T.ShaderMaterial({uniforms:U,vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`uniform float t,n,f;varying vec2 p;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}
+float v(vec2 q){vec2 i=floor(q),g=fract(q);g=g*g*(3.-2.*g);return mix(mix(h(i),h(i+vec2(1,0)),g.x),mix(h(i+vec2(0,1)),h(i+1.),g.x),g.y);}
+float F(vec2 q){float a=0.,b=.5;for(int i=0;i<5;i++){a+=b*v(q);q=q*2.03+7.;b*=.5;}return a;}
+void main(){float w=6.2831853*t/10.;vec2 d=vec2(sin(w),cos(w))*.09;float c=F(p*vec2(.55,.9)+d+F(p*.8-d)*1.2);
+vec3 k=mix(vec3(.022,.032,.07),vec3(.13,.17,.27),smoothstep(.25,.85,c));k=mix(k,mix(vec3(.10,.13,.20),vec3(.30,.36,.47),smoothstep(.2,.85,c)),n);
+k+=vec3(.55,.47,.36)*exp(-length(p-vec2(.2,1.1))*1.5)*(.25+.5*c)*(1.-.4*f);
+float a=exp(-pow((t-4.2)/.55,2.))*.7+exp(-pow((t-5.3)/.9,2.));k+=f*a*.33*vec3(.55,.6,1.)*exp(-length(p-vec2(-.7,-.2))*.8)*(.3+c);
+gl_FragColor=vec4(k,1.);}`}));ceu.position.set(2.4,2.6,-7.5);S.add(ceu);
+if(neve){const N=forte?4200:1500,g=new T.BufferGeometry(),P=[],A=[];for(let i=0;i<N;i++){const z=-.75-Math.pow(r(),1.3)*6;P.push(r(),r(),z);A.push(r(),r(),r())}
+ g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('a',new T.Float32BufferAttribute(A,3));
+ const m=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,vertexShader:`uniform float t;attribute vec3 a;varying float o;void main(){float w=6.2831853*t/10.;vec3 q=position;
+  float vy=${forte?'2.+floor(a.x*3.)':'1.+floor(a.x*2.)'},vx=${forte?'3.+floor(a.y*3.)':'0.'};
+  q.y=fract(position.y-vy*t/10.)*6.4-.4;q.x=fract(position.x-vx*t/10.)*9.-2.2+${forte?'.12':'.22'}*sin(w*(1.+floor(a.z*2.))+a.y*40.);
+  vec4 e=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*e;gl_PointSize=(.028+.034*a.z)*1660./-e.z;o=(.5+.5*a.y)*smoothstep(-15.5,-9.,e.z);}`,
+  fragmentShader:`varying float o;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.93,.96,1.),o*smoothstep(.5,.12,d));}`});
+ const pt=new T.Points(g,m);pt.frustumCulled=false;S.add(pt)}
+else{const N=forte?1500:850,g=new T.BufferGeometry(),P=[],A=[];for(let i=0;i<N;i++){const x=r(),y=r(),z=-.75-Math.pow(r(),1.2)*6,a=r(),b=r();for(const[u,w]of[[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){P.push(x,y,z);A.push(a,b,u,w)}}
+ g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('a',new T.Float32BufferAttribute(A,4));
+ const m=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,vertexShader:`uniform float t;attribute vec4 a;varying vec2 k;void main(){vec3 q=position;float vy=${forte?'13.':'9.'}+floor(a.x*5.);
+  float y=fract(position.y-vy*t/10.)*7.-.6,l=${forte?'.42':'.30'}*(.6+.8*a.y),s=${forte?'.26':'.05'};
+  q.x=position.x*10.-2.8+s*(y-2.5)+a.z*.0055+a.w*l*s;q.y=y+a.w*l;k=vec2((.35+.65*a.y),a.w);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
+  fragmentShader:`varying vec2 k;void main(){gl_FragColor=vec4(.72,.80,.95,${forte?'.60':'.52'}*k.x*smoothstep(0.,.35,k.y)*smoothstep(1.,.55,k.y));}`});
+ const c=new T.Mesh(g,m);c.frustumCulled=false;S.add(c)}
+window.draw=t=>{U.t.value=t;R.render(S,C);R.getContext().finish()};draw(0);window.ok=1;
+</script>
