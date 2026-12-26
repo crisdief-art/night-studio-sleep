@@ -6,7 +6,7 @@ W, H, DUR = 1920, 1080, 90
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELOS = ["persiana", "cidade", "lua", "relogio", "horizonte"]
 CREME, OURO, NOITE = (.98, .95, .88), (.93, .71, .37), (.022, .035, .09)
-CHUVA = {"chuva", "trovao", "janela", "barraca", "carro"}
+CHUVA = {"chuva", "trovao", "janela", "barraca", "carro", "tempestade", "chuvaforte", "mata", "trovaolonge", "chuvavento"}
 BINAURAIS = {"delta", "teta", "deltamar", "delta_mix", "teta_mix"}
 _marca = None
 

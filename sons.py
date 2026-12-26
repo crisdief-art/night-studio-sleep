@@ -126,7 +126,12 @@ def moldar(out, k, som):
         out += (tom * pulso)[:, None]
     return out
 
+RESERVA = {"tempestade": "trovao", "trovaolonge": "trovao", "chuvaforte": "chuva", "mata": "chuva", "chuvavento": "chuva", "nevasca": "vento", "neve": "vento"}
 def gerar_audio(caminho, segundos, seed, som="chuva"):
+    import natureza
+    if som in natureza.CENAS:   # chuva, tempestade e neve: gravacoes reais (26/12/2026)
+        try: natureza.gravar(caminho, segundos, seed, som); print("Som de gravacoes reais:", som); return
+        except Exception as e: print("Gravacoes falharam, usando o som sintetizado:", e); som = RESERVA.get(som, som)
     rng = np.random.default_rng(seed)
     perfil = dict(brilho=rng.uniform(4500, 8000), grave=rng.uniform(0.04, 0.08),
                   gotas=rng.uniform(8, 30))

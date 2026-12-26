@@ -38,16 +38,30 @@ SONS = {
  "deltamar": ("Deep Delta 1.5 Hz", "PURE Binaural Sync, No Noise", "PURE version: two tones only, 1.5 Hz apart. Stereo headphones required.", B),
  "delta_mix": ("Delta 2 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 2 Hz beat under soft noise. Stereo headphones required.", B),
  "teta_mix": ("Theta 5 Hz", "Binaural Sync + Soft Noise", "MIXED version: a 5 Hz beat under soft noise. Stereo headphones required.", B),
+ "tempestade": ("Heavy Storm", "Real Thunder, Rain and Wind", "Hard rain, wind around the walls and thunder that rolls in and moves on.", R),
+ "chuvaforte": ("Heavy Rain", "Real Downpour, No Thunder", "A dense, even downpour that covers voices, traffic and doors.", R),
+ "mata": ("Forest Rain", "Light Rain and Far Thunder", "Light rain falling outdoors, a small breeze and a rare rumble far away.", R),
+ "trovaolonge": ("Distant Thunder", "Soft Rain and Low Rumbles", "Quiet rain while a storm fades on the horizon. No sharp cracks.", R),
+ "chuvavento": ("Rain and Wind", "Real Gusts on a Stormy Night", "Rain that swells with every gust and settles again.", R),
+ "nevasca": ("Blizzard", "Howling Wind and Blowing Snow", "A winter blizzard howling outside while the room stays warm.", R),
+ "neve": ("Snow Storm", "Muffled Winter Wind for Rest", "Slow, padded gusts of winter wind over deep snow.", R),
 }
 # Os dias sao trocados em relacao ao Midnight Rain: os dois canais nunca lancam o mesmo som no mesmo dia.
-POPULARES = ["delta_mix", "janela", "barraca", "delta", "marrom", "chuva", "f528", "trovao", "f432"]   # os 5 ultimos sairam no lote de estreia
-NOVOS = ["mar", "f174", "ventilador", "verde", "lareira", "teta", "carro", "f639", "cinza", "aviao", "f396", "riacho", "rosa", "teta_mix",
+# Dia sim, dia nao e dia de chuva, tempestade ou neve (gravacoes reais); nos outros, novo e popular se revezam.
+CHUVAS = ["tempestade", "neve", "chuvaforte", "trovaolonge", "barraca", "chuvavento", "mata", "chuva", "carro", "trovao", "nevasca", "janela"]
+POPULARES = ["delta_mix", "delta", "marrom", "f528", "f432"]
+NOVOS = ["mar", "f174", "ventilador", "verde", "lareira", "teta", "f639", "cinza", "aviao", "f396", "riacho", "rosa", "teta_mix",
          "vento", "f777", "branco", "coracao", "f285", "grilos", "deltamar", "azul", "f741", "violeta", "f888"]
 INICIO = dt.date(2026, 12, 26)
 
 def som_do_dia(dia):
-    n = (dia - INICIO).days; lista = NOVOS if n % 2 == 0 else POPULARES
-    return lista[n // 2 % len(lista)]
+    n = (dia - INICIO).days; v = n // 2
+    if n % 2: return CHUVAS[v % len(CHUVAS)]
+    lista = NOVOS if v % 2 == 0 else POPULARES
+    return lista[v // 2 % len(lista)]
+def origem(som):
+    import natureza
+    return natureza.creditos(som) if som in natureza.CENAS else "The sound is digitally generated."
 def modelo_do_dia(dia):
     n = (dia - INICIO).days
     return MODELOS[(n + n // 50) % len(MODELOS)]
@@ -164,20 +178,21 @@ The world is awake. You can rest now.
 
 Night Studio Sleep posts new sleep sounds every day. Subscribe and keep one ready for your next rest.
 
-Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. The sound is digitally generated.
+Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. {origem(som)}
 
 #blackscreen #sleepsounds #deepsleep"""
 def tags(som):
     n = SONS[som][0].lower()
     return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleeper", "night studio sleep"]
 # Uma playlist por som, como no Midnight Rain (so variacoes do mesmo som ou da mesma frequencia ficam juntas)
-FAMILIA = {"barraca": "chuva", "carro": "chuva", "deltamar": "delta", "delta_mix": "delta", "teta_mix": "teta"}
-NOMES = {"chuva": "Rain Sounds", "delta": "Delta Waves Binaural Sync", "teta": "Theta Waves Binaural Sync"}
+FAMILIA = {"mata": "chuva", "trovaolonge": "trovao", "neve": "nevasca", "barraca": "chuva", "carro": "chuva", "deltamar": "delta", "delta_mix": "delta", "teta_mix": "teta"}
+NOMES = {"nevasca": "Blizzard and Snow Storm", "chuva": "Rain Sounds", "delta": "Delta Waves Binaural Sync", "teta": "Theta Waves Binaural Sync"}
 def playlist(som):
     s = FAMILIA.get(som, som); return f"{NOMES.get(s, SONS[s][0])} for Sleep | 10 Hours Black Screen"
 def descricao_playlist(som):
     s = FAMILIA.get(som, som)
     texto = {"delta": "Binaural delta beats for sleep. Stereo headphones required.", "teta": "Binaural theta beats for sleep. Stereo headphones required.",
-             "chuva": "Gentle rain, rain on a tent and rain in a car."}.get(s, SONS[s][2])
+             "chuva": "Gentle rain, forest rain, rain on a tent and rain in a car.",
+             "nevasca": "Howling blizzards and muffled snow storms."}.get(s, SONS[s][2])
     return f"{texto} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every day on Night Studio Sleep."
 ANTIGAS = [f"{g} | 10 Hours Black Screen" for g in (R, N, W, H, B, A)]   # agrupadas: o organizar.py converte

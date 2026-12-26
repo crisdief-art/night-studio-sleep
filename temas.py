@@ -42,3 +42,12 @@ TEMAS.update({
     "teta":     ("PURE THETA", (24, 8, 30), (200, 120, 240)),
     "deltamar": ("DEEP DELTA",  (4, 14, 34), (80, 170, 220)),
 })
+TEMAS.update({   # chuva e neve com gravacoes reais
+    "tempestade":  ("HEAVY STORM",     (8, 8, 22),   (125, 130, 240)),
+    "chuvaforte":  ("HEAVY RAIN",      (6, 14, 30),  (70, 140, 235)),
+    "mata":        ("FOREST RAIN",     (6, 20, 14),  (95, 200, 150)),
+    "trovaolonge": ("DISTANT THUNDER", (14, 10, 26), (175, 140, 235)),
+    "chuvavento":  ("WINDY RAIN",      (8, 18, 24),  (100, 185, 205)),
+    "nevasca":     ("ARCTIC BLIZZARD", (12, 18, 28), (95, 175, 255)),
+    "neve":        ("SNOW STORM",      (16, 18, 26), (135, 160, 250)),
+})
