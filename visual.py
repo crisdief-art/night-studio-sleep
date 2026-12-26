@@ -237,3 +237,11 @@ def quadro(modelo, som, t, capa=False):
 def pixels(modelo, som, t, capa=False):
     """Copia os pixels com a imagem ainda viva na memoria (sem isso o servidor pode travar)."""
     s = quadro(modelo, som, t, capa); b = bytes(s.get_data()); s.finish(); return b
+
+def textos_janela(som, t):
+    """Textos transparentes por cima da abertura 3D da janela."""
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(s); k = mix(cor(som), CREME, .25); a, b = nome_de(som)
+    marca(c, 70, 60, 190); texto(c, a, 100, 375, 112, CREME, True, largura=800); texto(c, b, 100, 492, 112, k, True, largura=800)
+    onda(c, som, t, 104, 556, 420, 54, k); frase(c, 100, 706, 44, 820)
+    texto(c, "Black screen in", 100, 868, 40, OURO); contagem(c, t, 94, 1005, 145)
+    s.flush(); r = bytes(s.get_data()); s.finish(); return r

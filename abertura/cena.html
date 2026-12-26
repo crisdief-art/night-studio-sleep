@@ -1,0 +1,49 @@
+<!doctype html><meta charset=utf8><style>*{margin:0}body{background:#000;overflow:hidden}</style>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+const R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1920,1080);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.1;document.body.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(36,16/9,.1,100);S.background=new T.Color(0x04060e);
+const q=new URLSearchParams(location.search),cor=new T.Color('#'+(q.get('cor')||'5f87c8'));
+const arco=(w,h,y0=0)=>{const s=new T.Shape();s.moveTo(-w,y0);s.lineTo(w,y0);s.lineTo(w,h-w);s.absarc(0,h-w,w,0,Math.PI,false);s.lineTo(-w,y0);return s};
+// janela: meia largura 1, altura 3.1, base em y=1
+const X=2.15,Y=1.0,HW=1.0,HH=3.1;
+const parede=new T.Shape();parede.moveTo(-9,-.6);parede.lineTo(9,-.6);parede.lineTo(9,7);parede.lineTo(-9,7);parede.closePath();
+const furo=new T.Path(arco(HW,HH).getPoints(48).map(p=>new T.Vector2(p.x+X,p.y+Y)));parede.holes.push(furo);
+const mp=new T.MeshStandardMaterial({color:0x565a68,roughness:.92});
+const pw=new T.Mesh(new T.ExtrudeGeometry(parede,{depth:.34,bevelEnabled:false,curveSegments:48}),mp);pw.position.z=-.34;pw.castShadow=pw.receiveShadow=true;S.add(pw);
+// madeira do chao
+const cv=document.createElement('canvas');cv.width=cv.height=1024;const x=cv.getContext('2d');let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<8;i++){const b=46+rnd()*22;x.fillStyle=`rgb(${b*1.25},${b*.95},${b*.8})`;x.fillRect(i*128,0,128,1024);for(let j=0;j<60;j++){x.fillStyle=`rgba(0,0,0,${rnd()*.13})`;x.fillRect(i*128+rnd()*126,0,1+rnd()*2,1024)}x.fillStyle='rgba(0,0,0,.6)';x.fillRect(i*128,0,3,1024);x.fillRect(i*128,rnd()*1024,128,3)}
+const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(5,3);tx.anisotropy=8;
+const ch=new T.Mesh(new T.PlaneGeometry(18,12),new T.MeshStandardMaterial({map:tx,roughness:.5}));ch.rotation.x=-Math.PI/2;ch.position.z=5.8;ch.receiveShadow=true;S.add(ch);
+// moldura dourada e peitoril
+const ouro=new T.MeshStandardMaterial({color:0xe0a653,roughness:.42,metalness:.35,emissive:0x4a2c0c,emissiveIntensity:.55});
+const ext=arco(HW+.11,HH+.11,-.02);ext.holes.push(new T.Path(arco(HW,HH).getPoints(48)));
+const mo=new T.Mesh(new T.ExtrudeGeometry(ext,{depth:.09,bevelEnabled:true,bevelSize:.015,bevelThickness:.015,curveSegments:48}),ouro);mo.position.set(X,Y,0);mo.castShadow=true;S.add(mo);
+const pe=new T.Mesh(new T.BoxGeometry(2.75,.1,.36),ouro);pe.position.set(X,Y-.06,.12);pe.castShadow=true;S.add(pe);
+const rd=new T.Mesh(new T.BoxGeometry(18,.24,.05),new T.MeshStandardMaterial({color:0x565a68,roughness:.8}));rd.position.set(0,.11,.03);rd.receiveShadow=true;S.add(rd);
+// ceu com lua crescente
+const U={c:{value:cor},t:{value:0},b:{value:1},K:{value:1},A:{value:1}};
+const ceu=new T.Mesh(new T.PlaneGeometry(5,5.6),new T.ShaderMaterial({uniforms:U,vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`uniform vec3 c;uniform float t,b,K,A;varying vec2 p;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}
+void main(){vec3 k=mix(K*vec3(.42)+A*vec3(.02,.03,.08),A*vec3(.008,.014,.05)+K*vec3(.03),smoothstep(-2.2,1.8,p.y));vec2 m=p-vec2(.12,.42);
+float d=length(m),e=length(m-vec2(.27,.13));float l=smoothstep(.012,-.012,d-.52)*smoothstep(-.012,.012,e-.46);
+k+=A*vec3(1.,.8,.5)*(exp(-d*1.7)*.34+exp(-d*5.)*.25);k=mix(k,A*vec3(1.,.86,.60)*(1.02-.10*h(floor(m*30.))),l);
+vec2 g=p*7.,i=floor(g),f=fract(g)-.5;float r=h(i);if(r>.80&&d>.62){vec2 o=vec2(h(i+3.),h(i+7.))*.6-.3;k+=A*vec3(1.,.95,.85)*smoothstep(.055,.0,length(f-o))*(.55+.3*sin(t*(.6+r)+r*40.));}
+gl_FragColor=vec4(pow(k*b,vec3(1./2.2)),1.);}`,toneMapped:false}));ceu.position.set(X,Y+1.7,-1.5);S.add(ceu);
+// persiana
+const N=25,mk=new T.MeshStandardMaterial({color:0x5a6382,roughness:.7}),lam=[];
+for(let i=0;i<N;i++){const y=(i+.5)/N*HH,w=HW+.12;const m=new T.Mesh(new T.BoxGeometry(2*w-.03,.012,.142),mk);m.position.set(X,Y+y,-.44);m.castShadow=m.receiveShadow=true;S.add(m);lam.push(m)}
+for(const o of[-.55,.55]){const f=new T.Mesh(new T.CylinderGeometry(.009,.009,HH),new T.MeshBasicMaterial({color:0x0a0e1c}));f.position.set(X+o,Y+HH/2,-.35);S.add(f)}
+mp.dithering=ch.material.dithering=rd.material.dithering=true;
+// luzes
+const lu=new T.SpotLight(new T.Color(1,.80,.52),480,40,.42,.35,1.6);lu.position.set(X+1.5,Y+6.3,-6.4);lu.target.position.set(X-.9,0,2.6);lu.castShadow=true;lu.shadow.mapSize.set(4096,4096);lu.shadow.camera.near=3;lu.shadow.camera.far=16;lu.shadow.bias=-.0004;lu.shadow.radius=2;S.add(lu,lu.target);
+const am=new T.HemisphereLight(0xb4b4b4,0x1a1a1a,3.7);S.add(am);
+const q1=new T.PointLight(0xffa858,26,14,1.7);q1.position.set(-5.6,2.6,2.4);S.add(q1);
+window.draw=(p,t,K=1,A=1)=>{U.K.value=K;U.A.value=A;S.background.set(0);const e=p*p*(3-2*p);U.t.value=t;C.position.set(.35-.25*p,2.75,8.6-.5*p);C.lookAt(.35-.1*p,1.72,0);
+ const a=.34-e*1.86;lam.forEach((m,i)=>m.rotation.x=a+(1-e)*.02*Math.sin(t*.5+i*.3));
+ U.b.value=1-.55*e;ouro.emissiveIntensity=.55*(1-.85*e);lu.intensity=480*(1-e*e);am.intensity=3.7-3.2*e;q1.intensity=26*(1-e);am.intensity*=K;lu.intensity*=A;q1.intensity*=A;ouro.emissiveIntensity*=A;R.render(S,C);R.getContext().finish()};
+draw(0,0);window.ok=1;
+</script>

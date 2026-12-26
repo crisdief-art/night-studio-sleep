@@ -11,7 +11,31 @@ FPS_V, PRETO, FPS, INTRO = 30, 8, 10, 90
 COR = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(FPS_V), "-g", str(FPS_V * 2)]
 
+PASTA_3D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "abertura")
+
+def abertura_3d(saida, som, seg):
+    """Janela em 3D (Three.js, abertura/): a persiana fecha em 1:30. O quarto e o ceu pegam a cor do som do dia."""
+    forte = [c / max(TEMAS[som][2]) for c in TEMAS[som][2]]; noite = (.35, .45, 1.)
+    r, g, b = [.72 * c ** 1.3 + .22 * n for c, n in zip(forte, noite)]
+    vel = f"setpts=PTS*{seg / INTRO:.5f}"
+    ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-i", os.path.join(PASTA_3D, "janela-cor.mp4"), "-i", os.path.join(PASTA_3D, "janela-fixa.mp4"),
+        "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-filter_complex",
+        f"[0:v]{vel},scale=in_color_matrix=bt709:in_range=tv,format=gbrp,colorchannelmixer=rr={r:.3f}:gg={g:.3f}:bb={b:.3f}[a];"
+        f"[1:v]{vel},scale=in_color_matrix=bt709:in_range=tv,format=gbrp[l];[a][l]blend=all_mode=screen[c];[c][2:v]overlay=alpha=premultiplied:format=gbrp[v];"
+        f"[v]fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 2, 0)}:d=2,{COR}[f]",
+        "-map", "[f]", "-t", str(seg), *X264, saida], stdin=subprocess.PIPE)
+    for q in range(seg * FPS):
+        ff.stdin.write(visual.textos_janela(som, q / FPS))
+    ff.stdin.close()
+    if ff.wait(): raise RuntimeError("ffmpeg")
+    d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", saida], capture_output=True, text=True, check=True).stdout)
+    if abs(d - seg) > .1: raise RuntimeError(f"duracao {d}s")
+
 def abertura(saida, som, modelo, seg):
+    try: abertura_3d(saida, som, seg); print("Abertura 3D pronta")
+    except Exception as e: print("Abertura 3D falhou, usando a desenhada:", e); abertura_desenho(saida, som, modelo, seg)
+
+def abertura_desenho(saida, som, modelo, seg):
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-vf",
         f"fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 2, 0)}:d=2," + COR, *X264, saida], stdin=subprocess.PIPE)
     for q in range(seg * FPS):
