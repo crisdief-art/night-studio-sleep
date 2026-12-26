@@ -2,6 +2,7 @@
 Uso: python gerar.py --som marrom --modelo cidade --horas 10 --seed 1 --saida video.mp4 --capa capa.jpg"""
 import argparse, os, shutil, subprocess, tempfile
 import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 import visual
 from sons import gerar_audio
 from temas import TEMAS
@@ -12,6 +13,40 @@ COR = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709
 X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "14", "-pix_fmt", "yuv420p", "-r", str(FPS_V), "-g", str(FPS_V * 2)]
 
 PASTA_3D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "abertura")
+AQUI = os.path.dirname(PASTA_3D)
+POPPINS = os.path.join(AQUI, "fontes", "Poppins-Bold.ttf")
+
+def _quadro3d(arq, t):
+    b = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", os.path.join(PASTA_3D, arq), "-frames:v", "1", "-vf", "scale=in_color_matrix=bt709:in_range=tv",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(b, np.uint8).reshape(1080, 1920, 3) / 255.0
+
+def _letreiro(im, xy, s, tam, cor, larg, anc="lm", brilho=None):
+    """Letra enorme com sombra; diminui se nao couber."""
+    f = ImageFont.truetype(POPPINS, tam)
+    while f.getlength(s) > larg: tam -= 4; f = ImageFont.truetype(POPPINS, tam)
+    for k, desf, extra in ((( 0, 0, 0, 235), 16, 10), ((*brilho, 150), 26, 0)) if brilho else (((0, 0, 0, 235), 16, 10),):
+        c = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(c).text(xy, s, font=f, fill=k, anchor=anc, stroke_width=extra, stroke_fill=k)
+        im.alpha_composite(c.filter(ImageFilter.GaussianBlur(desf)))
+    ImageDraw.Draw(im).text(xy, s, font=f, fill=cor, anchor=anc)
+
+def _selo(im, x, y, s, tam, fundo, cor, meio=False):
+    f = ImageFont.truetype(POPPINS, tam); w = f.getlength(s) + 60; x -= w / 2 if meio else 0; d = ImageDraw.Draw(im)
+    d.rounded_rectangle([x, y, x + w, y + tam * 1.5], radius=18, fill=fundo); d.text((x + w / 2, y + tam * .75), s, font=f, fill=cor, anchor="mm")
+
+def capa_3d(saida, som):
+    """Miniatura chamativa (aprovada em 25/12/2026): letras enormes ao lado da janela em 3D, na cor do som."""
+    nome, _, cor = TEMAS[som]; k = np.array(cor) / max(cor)
+    f = 1 - (1 - np.clip(_quadro3d("janela-cor.mp4", 9) * k * 1.9, 0, 1)) * (1 - np.clip(_quadro3d("janela-fixa.mp4", 9) * 1.3, 0, 1))
+    im = Image.fromarray((f * 255).astype(np.uint8)).crop((430, 0, 1720, 726)).resize((1920, 1080), Image.BICUBIC).convert("RGBA")
+    g = Image.new("L", (1920, 1)); g.putdata([int(150 * max(0, 1 - x / 1000)) for x in range(1920)])
+    s = Image.new("RGBA", im.size, (4, 6, 16, 255)); s.putalpha(g.resize(im.size)); im.alpha_composite(s)
+    a, b = nome.split(" ", 1); c = tuple(int(255 - (255 - 255 * x / max(cor)) * .72) for x in cor)
+    _letreiro(im, (60, 330), a, 300, (255, 255, 255), 900); _letreiro(im, (60, 600), b.replace("HZ", "Hz"), 300, c, 900, brilho=c)
+    _selo(im, 60, 800, "10 HOURS", 120, (237, 181, 94), (12, 14, 34)); _letreiro(im, (66, 1022), "BLACK SCREEN", 72, (255, 255, 255), 800)
+    im.alpha_composite(Image.open(os.path.join(AQUI, "marca.png")).convert("RGBA").resize((357, 150), Image.LANCZOS), (50, 30))
+    im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(saida, quality=92)
 
 def abertura_3d(saida, som, seg):
     """Janela em 3D (Three.js, abertura/): a persiana fecha em 1:30. O quarto e o ceu pegam a cor do som do dia."""
@@ -77,7 +112,9 @@ if __name__ == "__main__":
     a.add_argument("--som", choices=list(TEMAS), default="chuva"); a.add_argument("--modelo", choices=visual.MODELOS, default="persiana")
     a.add_argument("--saida", default="video.mp4"); a.add_argument("--capa"); a.add_argument("--frase", default="The world is awake. You can rest now.")
     o = a.parse_args(); visual.FRASE = o.frase; seg = int(o.horas * 3600)
-    if o.capa: capa(o.capa, o.som, o.modelo)
+    if o.capa:
+        try: capa_3d(o.capa, o.som); print("Capa 3D pronta")
+        except Exception as e: print("Capa 3D falhou, usando a desenhada:", e); capa(o.capa, o.som, o.modelo)
     tmp = tempfile.mkdtemp()
     try:
         audio = os.path.join(tmp, "audio.m4a"); gerar_audio(audio, seg, o.seed, o.som)
