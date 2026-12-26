@@ -8,7 +8,7 @@ from sons import gerar_audio
 from temas import TEMAS
 W, H, F, MIN = 1080, 1920, 30, 59
 CX, CY = 270, 470   # onde fica a janela
-TX, TY, TW, TH = 240, 1362, 600, 100   # faixa da contagem
+TX, TY, TW, TH = 240, 1366, 600, 100   # faixa da contagem
 
 def textos(som, frase, arq):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(s); k = v.mix(v.cor(som), v.CREME, .25); a, b = v.nome_de(som); v.FRASE = frase
@@ -16,10 +16,10 @@ def textos(som, frase, arq):
     c.select_font_face("Poppins", 0, 1); c.set_font_size(92); l1, l2, e = c.text_extents(a)[4], c.text_extents(b)[4], 26; t = min(1, 940 / (l1 + l2 + e)); x = (W - (l1 + l2 + e) * t) / 2
     v.texto(c, a, x, 330, 92 * t, v.CREME, True); v.texto(c, b, x + (l1 + e) * t, 330, 92 * t, k, True)
     v.frase(c, W/2, 398, 38, 900, "m", linhas=1)
-    v.texto(c, "Stereo headphones, sleep timer" if som in v.BINAURAIS else "Sleep timer", W/2, 1361, 38, v.OURO, alinha="m"); s.write_to_png(arq)
+    v.texto(c, "Stereo headphones, sleep timer" if som in v.BINAURAIS else "Sleep timer", W/2, 1354, 34, v.OURO, alinha="m"); s.write_to_png(arq)
 
 def contagem(seg):
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, TW, TH); c = cairo.Context(s); v.contagem(c, v.DUR - seg, TW/2, 90, 108, alinha="m"); s.flush(); r = bytes(s.get_data()); s.finish(); return r
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, TW, TH); c = cairo.Context(s); v.contagem(c, v.DUR - seg, TW/2, 84, 94, alinha="m"); s.flush(); r = bytes(s.get_data()); s.finish(); return r
 
 def cena(tmp, som, frase, saida):
     """Laco de 10 s: quarto na cor do som e, nos sons de chuva e neve, o tempo do lado de fora, atras da persiana."""
