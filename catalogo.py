@@ -44,7 +44,7 @@ SONS = {
  "trovaolonge": ("Distant Thunder", "Soft Rain and Low Rumbles", "Quiet rain while a storm fades on the horizon. No sharp cracks.", R),
  "chuvavento": ("Rain and Wind", "Real Gusts on a Stormy Night", "Rain that swells with every gust and settles again.", R),
  "nevasca": ("Blizzard", "Howling Wind and Blowing Snow", "A winter blizzard howling outside while the room stays warm.", R),
- "neve": ("Snow Storm", "Muffled Winter Wind for Rest", "Slow, padded gusts of winter wind over deep snow.", R),
+ "neve": ("Snow Storm", "Heavy Winter Wind for Rest", "Powerful gusts of winter wind over deep snow.", R),
 }
 # Os dias sao trocados em relacao ao Midnight Rain: os dois canais nunca lancam o mesmo som no mesmo dia.
 # Dia sim, dia nao e dia de chuva, tempestade ou neve (gravacoes reais); nos outros, novo e popular se revezam.
@@ -193,6 +193,6 @@ def descricao_playlist(som):
     s = FAMILIA.get(som, som)
     texto = {"delta": "Binaural delta beats for sleep. Stereo headphones required.", "teta": "Binaural theta beats for sleep. Stereo headphones required.",
              "chuva": "Gentle rain, forest rain, rain on a tent and rain in a car.",
-             "nevasca": "Howling blizzards and muffled snow storms."}.get(s, SONS[s][2])
+             "nevasca": "Winter blizzards and heavy snow storms."}.get(s, SONS[s][2])
     return f"{texto} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every day on Night Studio Sleep."
 ANTIGAS = [f"{g} | 10 Hours Black Screen" for g in (R, N, W, H, B, A)]   # agrupadas: o organizar.py converte
