@@ -1,13 +1,13 @@
-"""Versao em pe (1080x1920) para o TikTok: a janela em 3D e a contagem do comeco ao fim, 59 minutos (sem tela preta).
+"""Versao em pe (1080x1920) para o TikTok: a lua no mar em 3D e a contagem do comeco ao fim, 59 minutos (sem tela preta).
 Uso: python tiktok.py --som tempestade --seed 1 --frase "..." --saida tiktok.mp4"""
 import argparse, os, shutil, subprocess, tempfile
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import cairocffi as cairo
-import visual as v
-from gerar import CLIMA, COR, PASTA_3D
+import visual as v, mar3d
+from gerar import CLIMA, COR
 from sons import gerar_audio
 from temas import TEMAS
 W, H, F, MIN = 1080, 1920, 30, 59
-CX, CY = 270, 470   # onde fica a janela
 TX, TY, TW, TH = 240, 1366, 600, 100   # faixa da contagem
 
 def textos(som, frase, arq):
@@ -17,20 +17,19 @@ def textos(som, frase, arq):
     v.texto(c, a, x, 330, 92 * t, v.CREME, True); v.texto(c, b, x + (l1 + e) * t, 330, 92 * t, k, True)
     v.frase(c, W/2, 398, 38, 900, "m", linhas=1)
     v.texto(c, "Stereo headphones, sleep timer" if som in v.BINAURAIS else "Sleep timer", W/2, 1354, 34, v.OURO, alinha="m"); s.write_to_png(arq)
+    im = Image.open(arq).convert("RGBA"); m = Image.new("L", (W, H), 0); ImageDraw.Draw(m).rounded_rectangle([290, 1300, 790, 1490], 90, fill=150)   # sombra atras das letras, para ler bem sobre o mar
+    m = ImageChops.lighter(m.filter(ImageFilter.GaussianBlur(45)), im.getchannel("A").filter(ImageFilter.GaussianBlur(14)).point(lambda p: min(190, int(p * 1.4))))
+    f = Image.new("RGBA", (W, H), (6, 8, 24, 255)); f.putalpha(m); Image.alpha_composite(f, im).save(arq)
 
 def contagem(seg):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, TW, TH); c = cairo.Context(s); v.contagem(c, v.DUR - seg, TW/2, 84, 94, alinha="m"); s.flush(); r = bytes(s.get_data()); s.finish(); return r
 
 def cena(tmp, som, frase, saida):
-    """Laco de 10 s: quarto na cor do som e, nos sons de chuva e neve, o tempo do lado de fora, atras da persiana."""
-    forte = [c / max(TEMAS[som][2]) for c in TEMAS[som][2]]; r, g, b = [.72 * c ** 1.3 + .22 * n for c, n in zip(forte, (.35, .45, 1.))]
-    arq = lambda n: ["-i", os.path.join(PASTA_3D, n)]; rgb = "scale=in_color_matrix=bt709:in_range=tv,format=gbrp"; textos(som, frase, os.path.join(tmp, "texto.png")); extra, tempo = [], "[c0]null[c];"
-    if som in CLIMA:
-        kr, kg, kb = [1.7 * (.6 + .4 * x) for x in forte]; extra = arq("janela-mascara-pe.mp4") + arq(f"clima-{CLIMA[som]}-pe.mp4")
-        tempo = f"[c0]split[c1][c2];[c2]crop=540:830:{CX}:{CY}[lc];[3:v]{rgb}[m];[4:v]{rgb},colorchannelmixer=rr={kr:.3f}:gg={kg:.3f}:bb={kb:.3f}[k];[lc][k][m]maskedmerge[jn];[c1][jn]overlay={CX}:{CY}:format=gbrp[c];"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", *arq("janela-cor-pe.mp4"), *arq("janela-fixa-pe.mp4"), "-i", os.path.join(tmp, "texto.png"), *extra, "-filter_complex",
-        f"[0:v]{rgb},colorchannelmixer=rr={r:.3f}:gg={g:.3f}:bb={b:.3f}[a];[1:v]{rgb}[l];[a][l]blend=all_mode=screen[c0];{tempo}[c][2:v]overlay=format=gbrp[v];[v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{COR}[f]",
-        "-map", "[f]", "-frames:v", str(10*F), "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-bf", "0", "-r", str(F), saida], check=True)
+    """Laco de 20 s: a lua gigante no mar e as lanternas subindo, na cor do som, com chuva ou neve quando for o caso."""
+    ent, fl = mar3d.fundo(som, CLIMA.get(som), True, tmp); textos(som, frase, os.path.join(tmp, "texto.png"))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *sum(ent, []), "-i", os.path.join(tmp, "texto.png"), "-filter_complex",
+        fl + f"[c][{len(ent)}:v]overlay=format=gbrp[v];[v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{COR}[f]",
+        "-map", "[f]", "-frames:v", str(20*F), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-bf", "0", "-r", str(F), saida], check=True)
 
 def gerar(som, seed, saida, frase=None, minutos=MIN):
     if frase is None:   # frase da noite, a mesma do YouTube

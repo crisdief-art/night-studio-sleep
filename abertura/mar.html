@@ -1,0 +1,75 @@
+<!doctype html><meta charset=utf8><style>*{margin:0}body{background:#000;overflow:hidden}</style>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module>
+import * as T from 'three';
+// Night Studio Sleep, videos longos: lua gigante e lanternas no mar. ?f=pe laco de 20 s (TikTok); ?f=de 90 s, a lua se poe junto com a contagem (YouTube). 
+const PE=new URLSearchParams(location.search).get('f')!='de',W=PE?1080:1920,H=PE?1920:1080,L0=PE?20:90,Q=2*Math.PI/L0,R=new T.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});R.setSize(W,H);R.outputColorSpace=T.LinearSRGBColorSpace;document.body.append(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(PE?50:34,W/H,.1,900);
+const tex=await new T.TextureLoader().loadAsync('lua.jpg');tex.anisotropy=8;
+const NL=20;let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const Lp=[...Array(NL)].map(()=>new T.Vector4());
+const U={t:{value:0},M:{value:new T.Vector3()},mr:{value:.2},L:{value:Lp},cp:{value:new T.Vector3()},ex:{value:1},gl:{value:1}};
+const comum=`#define Q ${Q.toFixed(8)}
+uniform float t,mr,ex,gl;uniform vec3 M,cp;uniform vec4 L[${NL}];
+float h(vec2 q){q=fract(q*vec2(123.34,456.21));q+=dot(q,q+45.32);return fract(q.x*q.y);}
+float n(vec2 q){vec2 i=floor(q),g=fract(q);g=g*g*(3.-2.*g);return mix(mix(h(i),h(i+vec2(1,0)),g.x),mix(h(i+vec2(0,1)),h(i+1.),g.x),g.y);}
+float F(vec2 q){float a=0.,b=.5;for(int i=0;i<4;i++){a+=b*n(q);q=mat2(1.6,1.2,-1.2,1.6)*q;b*=.5;}return a;}
+vec3 ceu(vec3 d,float nuvem){float e=max(d.y,0.),a=acos(clamp(dot(d,M),-1.,1.));
+ vec3 c=mix(vec3(.050,.075,.19),vec3(.006,.012,.050),smoothstep(0.,.55,e));
+ c+=gl*vec3(.95,.74,.52)*(.26*exp(-max(a-mr,0.)*11.)+.05*exp(-max(a-mr,0.)*3.2));
+ if(nuvem>0.){float x=d.x/(.25+e),f=F(vec2(d.x*2.6+.06*sin(t*Q),e*11.+3.));f=smoothstep(.46,.86,f)*smoothstep(.0,.07,e)*smoothstep(.75,.25,e);
+  c=mix(c,vec3(.05,.06,.12)+vec3(.95,.72,.52)*.42*gl*exp(-max(a-mr*.8,0.)*5.),f*.75*nuvem);}
+ return c;}
+vec3 fim(vec3 c){c=c*.50*ex;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+// ceu com estrelas
+const ceu=new T.Mesh(new T.SphereGeometry(800,32,24),new T.ShaderMaterial({uniforms:U,side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
+fragmentShader:comum+`varying vec3 d;void main(){vec3 v=normalize(d);vec3 c=ceu(v,1.);vec2 q=vec2(atan(v.x,-v.z),v.y)*95.;vec2 i=floor(q);float k=h(i);
+ if(k>.80){vec2 o=vec2(h(i+7.),h(i+13.))*.7+.15;float b=pow(h(i+3.),5.);c+=vec3(.8,.88,1.)*(.25+1.6*b)*smoothstep(.09+.05*b,.0,length(fract(q)-o))*smoothstep(.02,.3,v.y)*(.75+.25*sin(t*Q*floor(2.+6.*h(i+5.))+k*60.));}
+ gl_FragColor=vec4(fim(c),1.);}`}));ceu.renderOrder=0;S.add(ceu);
+// lua: foto real da NASA em esfera, luz de frente levemente de lado
+const D=600,lua=new T.Mesh(new T.SphereGeometry(1,96,64),new T.ShaderMaterial({uniforms:{...U,m:{value:tex}},vertexShader:`varying vec2 u;varying vec3 N,P;void main(){u=uv;N=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);P=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+fragmentShader:comum+`uniform sampler2D m;varying vec2 u;varying vec3 N,P;void main(){vec3 v=normalize(P-cp);float x=dot(N,-v);vec3 k=pow(texture2D(m,u).rgb,vec3(2.2));k=mix(k,vec3(.42),.22);
+ float l=max(dot(N,normalize(-v+vec3(-.07,.06,.0))),0.);vec3 q=mix(vec3(1.,.56,.26),vec3(1.,.84,.60),smoothstep(-.02,.33,v.y));
+ vec3 c=k*q*4.6*pow(l,.35)*(.8+.2*x);float f=F(vec2(v.x*2.6+.06*sin(t*Q),v.y*11.+3.));f=smoothstep(.46,.86,f)*smoothstep(0.,.07,v.y);c=mix(c,q*.42,f*.55);
+ c=mix(ceu(v,1.),c,smoothstep(.0,.05,v.y)*.75+.25);float a=smoothstep(.0,.13,x);gl_FragColor=vec4(fim(c),a);}`,transparent:true,depthWrite:false}));lua.renderOrder=1;S.add(lua);
+// mar
+const ondas=`uniform float t;
+#ifndef Q
+#define Q ${Q.toFixed(8)}
+#endif
+vec3 O(vec2 p){float y=0.;vec2 g=vec2(0.);float a=.17,k=.42;vec2 d=vec2(.25,.97);for(int i=0;i<6;i++){float f=dot(d,p)*k+t*Q*floor(sqrt(9.8*k)*.55/Q+.5)+float(i)*1.7;float e=exp(sin(f)-1.);y+=a*e;g+=a*e*cos(f)*k*d;a*=.62;k*=1.72;d=mat2(.64,.77,-.77,.64)*d;if(d.y<0.)d=-d;}return vec3(y,g);}`;
+const geo=new T.PlaneGeometry(1,1,260,420);{const p=geo.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,w=p.getY(i)+.5,z=1+Math.pow(w,3.2)*640;p.setXYZ(i,u*(z*.55+3),0,-z)}}
+const mar=new T.Mesh(geo,new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,vertexShader:ondas+`uniform vec3 cp;varying vec3 P;void main(){vec3 p=position;p.xz+=cp.xz;p.y=O(p.xz).x*exp(-length(p.xz-cp.xz)*.012);P=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+fragmentShader:comum+ondas.replace('uniform float t;','')+`varying vec3 P;
+void main(){vec3 v=P-cp;float z=length(v);v/=z;vec2 g=O(P.xz).yz;float w=1./(1.+z*.045);
+ vec2 q=P.xz+1.6*vec2(n(P.xz*.45),n(P.xz*.45+9.)),dn=vec2(0.),d=vec2(.5,.866);float k=2.6,am=.30;
+ for(int i=0;i<14;i++){float f=dot(d,q)*k+t*Q*floor(sqrt(9.8*k)*.42/Q+.5)+float(i)*2.1;dn+=d*am*exp(sin(f)-1.)*cos(f)*1.35;d=mat2(-.737,.676,-.676,-.737)*d;if(d.y<-.2)d=-d;k*=1.25;am*=.955;}
+ vec3 N=normalize(vec3(-(g.x*1.0+dn.x*.22)*mix(.35,1.,w),1.,-(g.y*1.0+dn.y*.22)*mix(.35,1.,w)));if(dot(N,-v)<0.02)N=normalize(N-v*(dot(N,v)+.02));
+ vec3 r=reflect(v,N);r.y=abs(r.y);float f=.02+.98*pow(1.-max(dot(N,-v),0.),5.);
+ vec3 c=vec3(.004,.012,.026)+vec3(.006,.022,.034)*max(g.y+.2,0.);c+=ceu(r,0.)*f;
+ float a=acos(clamp(dot(r,M),-1.,1.));float br=mix(.05,.16,1.-w);c+=gl*vec3(1.,.72,.44)*(1.15*smoothstep(mr*.8+br,mr*.8-br*.8,a))*(f*.55+.006);
+ for(int i=0;i<${NL};i++){vec3 l=L[i].xyz-P;float dl=length(l);l/=dl;float k=max(dot(r,l),0.);c+=vec3(1.,.42,.10)*L[i].w*(pow(k,420.)*1.5+pow(k,60.)*.05)*(f*.8+.015);}
+ c=mix(c,ceu(normalize(vec3(v.x,.004,v.z)),0.),smoothstep(120.,620.,z)*.7);gl_FragColor=vec4(fim(c),1.);}`}));mar.frustumCulled=false;mar.renderOrder=2;S.add(mar);
+// lanternas de papel
+const perfil=[[0,0],[.30,0],[.33,.04],[.40,.35],[.44,.70],[.40,.95],[.26,1.10],[0,1.15]].map(a=>new T.Vector2(...a));const gl=new T.LatheGeometry(new T.SplineCurve(perfil).getPoints(28),28);
+const lm=(w)=>new T.ShaderMaterial({uniforms:{...U,k:{value:w},al:{value:1}},transparent:true,vertexShader:`varying vec3 p,N,V;void main(){p=position;N=normalize(normalMatrix*normal);vec4 q=modelViewMatrix*vec4(position,1.);V=normalize(-q.xyz);gl_Position=projectionMatrix*q;}`,
+fragmentShader:comum+`uniform float k,al;varying vec3 p,N,V;void main(){float y=p.y/1.15,a=atan(p.x,p.z);float ch=.88+.12*sin(t*Q*floor(7./Q)+k*40.)*sin(t*Q*floor(4.3/Q)+k*17.);float nerv=smoothstep(.0,.10,abs(fract(a*8./6.2832)-.5));
+ vec3 c=mix(vec3(2.6,1.25,.40),vec3(.75,.20,.045),smoothstep(.0,.95,y))*(.62+.38*max(dot(normalize(N),V),0.))*(.78+.22*nerv)*(.9+.2*n(vec2(a*6.,y*9.)));c+=vec3(2.6,1.7,.7)*exp(-pow(length(vec2(a*0.,y-.12))*6.,2.))*.7;gl_FragColor=vec4(fim(c*ch),al);}`});
+const gc=document.createElement('canvas');gc.width=gc.height=256;const x=gc.getContext('2d'),gd=x.createRadialGradient(128,128,0,128,128,128);gd.addColorStop(0,'rgba(255,150,60,.38)');gd.addColorStop(.25,'rgba(255,120,40,.12)');gd.addColorStop(1,'rgba(255,110,30,0)');x.fillStyle=gd;x.fillRect(0,0,256,256);const gt=new T.CanvasTexture(gc);
+const incl=PE?.105:.105,topo=incl+(PE?25:17)*Math.PI/180;
+// colunas de lanternas: cada uma sobe um degrau por laco, entao o fim encontra o comeco
+const cols=PE?[[-1.7,-7.5],[2.0,-10],[-3.6,-15],[4.2,-18],[.9,-25],[-6.4,-28],[7.2,-33]]:[[7.2,-15],[1.6,-19],[10.6,-22],[5.4,-29],[-13.5,-27],[13.5,-36],[-5.5,-42]];
+while(cols.length<(PE?15:17)){const z=-(38+r()*70);cols.push([(r()-(PE?.5:.42))*-z*(PE?.62:1.0),z])}
+const Ls=[];cols.forEach(([X,Z],i)=>{const alt=1.4-Z*Math.tan(topo)+1.2,v=(.17+r()*.09)*(1-Z*.010),D=v*20,K=Math.max(1,Math.min(3,Math.ceil(alt/D))),f=r(),w=r();
+ for(let k=0;k<K;k++){const g=new T.Group(),mt=lm(w),m=new T.Mesh(gl,mt);m.renderOrder=4;const sm=new T.SpriteMaterial({map:gt,blending:T.AdditiveBlending,depthWrite:false,transparent:true}),sp=new T.Sprite(sm);sp.scale.setScalar(4.2);sp.position.y=.4;sp.renderOrder=3;g.add(m,sp);g.scale.setScalar(.62);S.add(g);Ls.push({g,mt,sm,X,Z,D,K,k,f,w,alt})}});
+Ls.sort((a,b)=>b.Z-a.Z);
+let corte=0;for(let i=1;i<=NL;i++)if(!Ls[i]||Ls[i].X!=Ls[i-1].X)corte=i;const suave=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+window.quadro=t=>{U.t.value=t;const o=t*Q,p=PE?0:t/L0;C.position.set(.10*Math.sin(o),1.25+.07*Math.sin(o*(PE?2:9)),0);C.rotation.set(incl,0,.006*Math.sin(o*(PE?1:4)));
+ const R0=PE?.195:.165,el=PE?.122:.168-.36*Math.min(1,t/87),az=PE?0:.235;U.ex.value=1-.5*suave(.25,1,p);U.gl.value=PE?1:.12+.88*suave(-R0,.06,el);U.cp.value.copy(C.position);
+ const d=new T.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));U.M.value.copy(d);U.mr.value=R0;lua.position.copy(C.position).addScaledVector(d,D);lua.scale.setScalar(D*Math.sin(R0));lua.rotation.set(.12,-Math.PI/2-az,0);
+ Lp.forEach(l=>l.w=0);
+ Ls.forEach((q,i)=>{const h=((q.k+q.f+t/20)%q.K+q.K)%q.K,y=.35+h*q.D,s=q.f*6.28+q.w*9,al=suave(0,.13,h)*suave(q.K,q.K-.15,h)*(PE?1:1-.45*suave(.55,1,p));const n=m=>Math.max(1,Math.round(m/Q))*Q*t;
+  q.g.position.set(q.X+(.9-q.Z*.05)*Math.sin(h*1.9+s*3)+.22*Math.sin(n(.35)+s),y,q.Z);q.g.rotation.set(.05*Math.sin(n(.8)+s),s+Math.sin(n(.3)+s)*.5,.06*Math.sin(n(.6)+s*2));q.mt.uniforms.al.value=al;q.sm.opacity=al;if(i<corte)Lp[i].set(q.g.position.x,y+.3,q.Z,al)});
+ R.render(S,C)};
+window.pronto=1;
+</script>

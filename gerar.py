@@ -3,7 +3,7 @@ Uso: python gerar.py --som marrom --modelo cidade --horas 10 --seed 1 --saida vi
 import argparse, os, shutil, subprocess, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-import visual
+import visual, mar3d
 from sons import gerar_audio
 from temas import TEMAS
 
@@ -40,7 +40,7 @@ def _selo(im, x, y, s, tam, fundo, cor, meio=False):
     f = ImageFont.truetype(POPPINS, tam); w = f.getlength(s) + 60; x -= w / 2 if meio else 0; d = ImageDraw.Draw(im)
     d.rounded_rectangle([x, y, x + w, y + tam * 1.5], radius=18, fill=fundo); d.text((x + w / 2, y + tam * .75), s, font=f, fill=cor, anchor="mm")
 
-def capa_3d(saida, som):
+def capa_janela(saida, som):
     """Miniatura chamativa (aprovada em 25/12/2026): letras enormes ao lado da janela em 3D, na cor do som."""
     nome, _, cor = TEMAS[som]; k = np.array(cor) / max(cor)
     q1, q2 = _quadro3d("janela-cor.mp4", 9) * k * 1.9, _quadro3d("janela-fixa.mp4", 9) * 1.3
@@ -57,7 +57,7 @@ def capa_3d(saida, som):
     im.alpha_composite(Image.open(os.path.join(AQUI, "marca.png")).convert("RGBA").resize((357, 150), Image.LANCZOS), (50, 30))
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(saida, quality=92)
 
-def abertura_3d(saida, som, seg):
+def abertura_janela(saida, som, seg):
     """Janela em 3D (Three.js, abertura/): a persiana fecha em 1:30. O quarto e o ceu pegam a cor do som do dia."""
     forte = [c / max(TEMAS[som][2]) for c in TEMAS[som][2]]; noite = (.35, .45, 1.)
     r, g, b = [.72 * c ** 1.3 + .22 * n for c, n in zip(forte, noite)]
@@ -81,9 +81,37 @@ def abertura_3d(saida, som, seg):
     d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", saida], capture_output=True, text=True, check=True).stdout)
     if abs(d - seg) > .1: raise RuntimeError(f"duracao {d}s")
 
+def capa_3d(saida, som):
+    """Miniatura chamativa (27/12/2026): a lua gigante no mar com lanternas e letras enormes, na cor do som."""
+    nome, _, cor = TEMAS[som]; f = np.clip(mar3d.pintar(_quadro3d("mar.mp4", 7.5), som) * 1.22, 0, 1)
+    if som in CLIMA: f = 1 - (1 - f) * (1 - np.clip(_quadro3d(f"tempo-{CLIMA[som]}.mp4", 4.2) * 2.4, 0, 1))   # chuva ou neve bem visivel
+    im = Image.fromarray((f * 255).astype(np.uint8)).crop((330, 0, 1920, 894)).resize((1920, 1080), Image.BICUBIC).convert("RGBA")
+    g = Image.new("L", (1920, 1)); g.putdata([int(150 * max(0, 1 - x / 1000)) for x in range(1920)])
+    s = Image.new("RGBA", im.size, (4, 6, 16, 255)); s.putalpha(g.resize(im.size)); im.alpha_composite(s)
+    a, b = nome.split(" ", 1); c = tuple(int(255 - (255 - 255 * x / max(cor)) * .72) for x in cor)
+    _letreiro(im, (60, 330), a, 300, (255, 255, 255), 900); _letreiro(im, (60, 600), b.replace("HZ", "Hz"), 300, c, 900, brilho=c)
+    _selo(im, 60, 800, "10 HOURS", 120, (237, 181, 94), (12, 14, 34)); _letreiro(im, (66, 1022), "BLACK SCREEN", 72, (255, 255, 255), 800)
+    im.alpha_composite(Image.open(os.path.join(AQUI, "marca.png")).convert("RGBA").resize((357, 150), Image.LANCZOS), (50, 30))
+    im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(saida, quality=92)
+
+def abertura_3d(saida, som, seg):
+    """A lua se poe no mar junto com a contagem de 1:30 e a tela fica preta. Ceu e mar na cor do som; chuva ou neve quando for o caso."""
+    ent, fl = mar3d.fundo(som, CLIMA.get(som), False, os.path.dirname(os.path.abspath(saida)), f"setpts=PTS*{seg / INTRO:.5f},fps={FPS_V}"); n = len(ent)
+    ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", *sum(ent, []), "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-filter_complex",
+        fl + f"[c][{n}:v]overlay=alpha=premultiplied:format=gbrp[v];[v]fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 3, 0)}:d=3,{COR}[f]",
+        "-map", "[f]", "-t", str(seg), *X264, saida], stdin=subprocess.PIPE)
+    for q in range(seg * FPS): ff.stdin.write(visual.textos_janela(som, q / FPS))
+    ff.stdin.close()
+    if ff.wait(): raise RuntimeError("ffmpeg")
+    d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", saida], capture_output=True, text=True, check=True).stdout)
+    if abs(d - seg) > .1: raise RuntimeError(f"duracao {d}s")
+
 def abertura(saida, som, modelo, seg):
     try: abertura_3d(saida, som, seg); print("Abertura 3D pronta")
-    except Exception as e: print("Abertura 3D falhou, usando a desenhada:", e); abertura_desenho(saida, som, modelo, seg)
+    except Exception as e:
+        print("Abertura da lua falhou, usando a janela:", e)
+        try: abertura_janela(saida, som, seg)
+        except Exception as e: print("Janela falhou, usando a desenhada:", e); abertura_desenho(saida, som, modelo, seg)
 
 def abertura_desenho(saida, som, modelo, seg):
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-vf",

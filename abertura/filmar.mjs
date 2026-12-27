@@ -1,0 +1,7 @@
+import {createRequire} from 'module';const q=createRequire('/opt/node22/lib/node_modules/');const {chromium}=q('playwright');import http from 'http';import fs from 'fs';
+const [,,modo,a,b,saida,pag='cena.html',w=1080,h=1920]=process.argv;const srv=http.createServer((r,s)=>{const f='.'+r.url.split('?')[0];if(!fs.existsSync(f)){s.writeHead(404);return s.end()}s.setHeader('content-type',f.endsWith('js')?'text/javascript':f.endsWith('jpg')?'image/jpeg':'text/html');s.end(fs.readFileSync(f))}).listen(0);
+const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox']});const p=await br.newPage({viewport:{width:+w,height:+h}});p.on('console',m=>console.log(m.text().slice(0,900)));p.on('pageerror',e=>console.log('ERRO',e.message));
+await p.goto(`http://localhost:${srv.address().port}/${pag}`);await p.waitForFunction('window.pronto',null,{timeout:60000});
+const ts=modo=='teste'?a.split(',').map(Number):Array.from({length:b-a},(_,i)=>(+a+i)/30);let i=+a||0;const t0=Date.now();fs.mkdirSync(saida||'q',{recursive:true});
+for(const t of ts){const u=await p.evaluate(t=>{quadro(t);return document.querySelector('canvas').toDataURL('image/jpeg',.96)},t);fs.writeFileSync(modo=='teste'?`${saida||'.'}/t${t}.jpg`:`${saida}/${String(i++).padStart(4,'0')}.jpg`,Buffer.from(u.split(',')[1],'base64'))}
+console.log('s/quadro',(Date.now()-t0)/1000/ts.length);await br.close();srv.close();
