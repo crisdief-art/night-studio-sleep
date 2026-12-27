@@ -52,12 +52,14 @@ INICIO, VIRADA = dt.date(2026, 12, 26), dt.date(2026, 12, 28)
 ESCALA = ["delta_mix", "neve", "chuvaforte", "branco", "aviao", "marrom", "nevasca", "ventilador", "chuvavento", "teta", "trovaolonge", "verde", "barraca",
           "delta", "janela", "rosa", "mata", "f528", "lareira", "tempestade", "deltamar", "carro", "cinza", "chuva", "f396", "mar", "f174", "trovao", "teta_mix",
           "vento", "f432", "riacho", "grilos", "f639", "azul", "coracao", "f285", "f741", "violeta", "f888", "f777"]
+NO_CANAL = ["marrom", "trovao", "f432", "tempestade", "mar", "chuva", "f528"]   # ja publicados ate 27/12
 ANTES = {dt.date(2026, 12, 26): "mar", dt.date(2026, 12, 27): "tempestade"}
 
 def dia_de_video(dia): return dia < VIRADA or (dia - VIRADA).days % 2 == 0
 def som_do_dia(dia):
-    """Nos dias sem video, devolve o som do ultimo (usado pela chamada curta)."""
-    return ANTES[max(dia, min(ANTES))] if dia < VIRADA else ESCALA[(dia - VIRADA).days // 2 % len(ESCALA)]
+    """Nos dias sem video longo, devolve um som que ja esta no canal (usado pelo Short e pela chamada curta)."""
+    if dia < VIRADA: return ANTES[max(dia, min(ANTES))]
+    n = (dia - VIRADA).days // 2; return ESCALA[n % len(ESCALA)] if dia_de_video(dia) else NO_CANAL[n % len(NO_CANAL)]
 def origem(som):
     import natureza
     return natureza.creditos(som) if som in natureza.CENAS else "The sound is digitally generated."

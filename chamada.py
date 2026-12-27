@@ -10,7 +10,8 @@ from sons import gerar_audio
 from temas import TEMAS
 W, H, F, T, SR = 1080, 1920, 30, 17, 48000
 FINAIS = {"tiktok": [("Stay for the full hour", 74, v.CREME, True), ("on this profile", 56, v.OURO, False)],
-          "youtube": [("10 hours, black screen", 74, v.CREME, True), ("Night Studio Sleep on YouTube", 50, v.OURO, False)]}
+          "youtube": [("10 hours, black screen", 74, v.CREME, True), ("Night Studio Sleep on YouTube", 50, v.OURO, False)],
+          "shorts": [("Full 10 hours, black screen", 70, v.CREME, True), ("on this channel", 56, v.OURO, False)]}
 
 def texto(linhas, y, arq, logo=False):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(s)
