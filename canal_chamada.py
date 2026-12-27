@@ -1,6 +1,6 @@
 """O que muda de um canal para outro nas chamadas curtas do TikTok."""
 import catalogo as cat
-from catalogo import som_do_dia
+from catalogo import som_do_dia, dia_de_video
 from temas import TEMAS
 HORAS, FIXO = {"youtube": 22, "tiktok": 22}, 910000
 CONVITE = {"youtube": "10 hours with black screen on YouTube: Night Studio Sleep", "tiktok": "The full hour is on this profile, with a sleep timer on screen."}

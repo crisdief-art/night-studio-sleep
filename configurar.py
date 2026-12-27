@@ -7,7 +7,7 @@ Every video fades to a BLACK SCREEN after 1:30 and plays for 10 hours: rain, thu
 
 Made for light sleepers, night shift workers and anyone who needs real rest.
 
-New sleep sounds every day.
+New sleep sounds every other day.
 
 The world is awake. You can rest now.
 

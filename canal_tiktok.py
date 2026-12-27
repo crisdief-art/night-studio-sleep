@@ -1,6 +1,6 @@
 """O que muda de um canal para outro na versao do TikTok."""
 import catalogo as cat
-from catalogo import som_do_dia
+from catalogo import som_do_dia, dia_de_video
 from temas import TEMAS
 CONTA, HORA, IA, FIXO = "night.studio.sleep", 3, False, 700000
 def legenda(som):

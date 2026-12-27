@@ -46,19 +46,18 @@ SONS = {
  "nevasca": ("Blizzard", "Howling Wind and Blowing Snow", "A winter blizzard howling outside while the room stays warm.", R),
  "neve": ("Snow Storm", "Heavy Winter Wind for Rest", "Powerful gusts of winter wind over deep snow.", R),
 }
-# Os dias sao trocados em relacao ao Midnight Rain: os dois canais nunca lancam o mesmo som no mesmo dia.
-# Dia sim, dia nao e dia de chuva, tempestade ou neve (gravacoes reais); nos outros, novo e popular se revezam.
-CHUVAS = ["tempestade", "neve", "chuvaforte", "trovaolonge", "barraca", "chuvavento", "mata", "chuva", "carro", "trovao", "nevasca", "janela"]
-POPULARES = ["delta_mix", "delta", "marrom", "f528", "f432"]
-NOVOS = ["mar", "f174", "ventilador", "verde", "lareira", "teta", "f639", "cinza", "aviao", "f396", "riacho", "rosa", "teta_mix",
-         "vento", "f777", "branco", "coracao", "f285", "grilos", "deltamar", "azul", "f741", "violeta", "f888"]
-INICIO = dt.date(2026, 12, 26)
+# Ritmo (27/12/2026): um video a cada 48 horas, e o longo do TikTok junto; as chamadas curtas seguem todo dia, com o som do ultimo video.
+# Publico: quem trabalha a noite e dorme de dia. Primeiro os sons que cobrem o barulho do dia. Nunca coincide com o Midnight Rain no mesmo dia.
+INICIO, VIRADA = dt.date(2026, 12, 26), dt.date(2026, 12, 28)
+ESCALA = ["delta_mix", "neve", "chuvaforte", "branco", "aviao", "marrom", "nevasca", "ventilador", "chuvavento", "teta", "trovaolonge", "verde", "barraca",
+          "delta", "janela", "rosa", "mata", "f528", "lareira", "tempestade", "deltamar", "carro", "cinza", "chuva", "f396", "mar", "f174", "trovao", "teta_mix",
+          "vento", "f432", "riacho", "grilos", "f639", "azul", "coracao", "f285", "f741", "violeta", "f888", "f777"]
+ANTES = {dt.date(2026, 12, 26): "mar", dt.date(2026, 12, 27): "tempestade"}
 
+def dia_de_video(dia): return dia < VIRADA or (dia - VIRADA).days % 2 == 0
 def som_do_dia(dia):
-    n = (dia - INICIO).days; v = n // 2
-    if n % 2: return CHUVAS[v % len(CHUVAS)]
-    lista = NOVOS if v % 2 == 0 else POPULARES
-    return lista[v // 2 % len(lista)]
+    """Nos dias sem video, devolve o som do ultimo (usado pela chamada curta)."""
+    return ANTES[max(dia, min(ANTES))] if dia < VIRADA else ESCALA[(dia - VIRADA).days // 2 % len(ESCALA)]
 def origem(som):
     import natureza
     return natureza.creditos(som) if som in natureza.CENAS else "The sound is digitally generated."
@@ -162,28 +161,28 @@ FRASES = [
 ]
 def frase_do_dia(dia): return FRASES[(dia - INICIO).days % len(FRASES)]
 def titulo(som):
-    nome, fim, _, _ = SONS[som]; return f"{nome} for Sleep | Black Screen 10 Hours | {fim}"[:100]
+    nome, fim, _, pl = SONS[som]; return f"{nome} | Day Sleep for Night Shift Workers | 10 Hours Black Screen" + (" | " + fim.split(",")[0] if pl == B else "")
 def descricao(som):
     nome, _, texto, _ = SONS[som]
-    return f"""{nome} for sleep. The picture fades away and the BLACK SCREEN starts at 1:30, then stays dark for the rest of the 10 hours.
+    return f"""{nome} for day sleep after a night shift. The picture fades away and the BLACK SCREEN starts at 1:30, then stays dark for the rest of the 10 hours.
 
 {texto}
 
-Made for light sleepers, night shift workers and anyone who needs a dark, quiet room.
+Made for night shift workers who sleep while the world is awake: nurses, drivers, guards, bakers and everyone who comes home at sunrise. Just as good for light sleepers at night.
 
 0:00 The lights go down
 1:30 Black screen until the end
 
 The world is awake. You can rest now.
 
-Night Studio Sleep posts new sleep sounds every day. Subscribe and keep one ready for your next rest.
+Night Studio Sleep posts new sleep sounds every other day. Subscribe and keep one ready for your next rest.
 
 Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. {origem(som)}
 
 #blackscreen #sleepsounds #deepsleep"""
 def tags(som):
     n = SONS[som][0].lower()
-    return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleeper", "night studio sleep"]
+    return [n, n + " for sleep", n + " black screen", "black screen", "sleep sounds", "10 hours", "night shift sleep", "day sleep", "day sleeper", "night shift workers", "sleep during the day", "night studio sleep"]
 # Uma playlist por som, como no Midnight Rain (so variacoes do mesmo som ou da mesma frequencia ficam juntas)
 FAMILIA = {"mata": "chuva", "trovaolonge": "trovao", "neve": "nevasca", "barraca": "chuva", "carro": "chuva", "deltamar": "delta", "delta_mix": "delta", "teta_mix": "teta"}
 NOMES = {"nevasca": "Blizzard and Snow Storm", "chuva": "Rain Sounds", "delta": "Delta Waves Binaural Sync", "teta": "Theta Waves Binaural Sync"}
@@ -194,5 +193,5 @@ def descricao_playlist(som):
     texto = {"delta": "Binaural delta beats for sleep. Stereo headphones required.", "teta": "Binaural theta beats for sleep. Stereo headphones required.",
              "chuva": "Gentle rain, forest rain, rain on a tent and rain in a car.",
              "nevasca": "Winter blizzards and heavy snow storms."}.get(s, SONS[s][2])
-    return f"{texto} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every day on Night Studio Sleep."
+    return f"{texto} Every video is 10 hours long, with a BLACK SCREEN after 1:30. New sleep sounds every other day on Night Studio Sleep."
 ANTIGAS = [f"{g} | 10 Hours Black Screen" for g in (R, N, W, H, B, A)]   # agrupadas: o organizar.py converte

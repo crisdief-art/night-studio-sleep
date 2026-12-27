@@ -51,6 +51,8 @@ def main():
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
     quando = estreia(agora)
     horas = os.environ.get("HORAS") or "10"; dia = quando.date()
+    if not os.environ.get("SOM") and os.environ.get("MODO") != "publico" and float(horas) >= 10 and not cat.dia_de_video(dia):
+        print(f"Hoje nao tem envio: o canal publica a cada 48 horas ({dia:%d/%m} e dia de folga)."); return
     som = os.environ.get("SOM") or cat.som_do_dia(dia); modelo = os.environ.get("MODELO") or cat.modelo_do_dia(dia)
     yt, canal = conectar(); nome = canal["snippet"]["title"]
     try:
