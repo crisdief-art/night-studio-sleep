@@ -64,7 +64,7 @@ def main():
     publico = os.environ.get("MODO") == "publico" and float(horas) >= 10   # lote: sai na hora
     agendar = float(horas) >= 10 and not publico; status = {"privacyStatus": "public" if publico else "private", "selfDeclaredMadeForKids": False}
     if agendar: status["publishAt"] = quando.isoformat()
-    req = yt.videos().insert(part="snippet,status", body={"snippet": {"title": cat.titulo(som), "description": cat.descricao(som), "tags": cat.tags(som),
+    req = yt.videos().insert(part="snippet,status", body={"snippet": {"title": cat.titulo(som), "description": __import__("inscricao").com_link(cat.descricao(som)), "tags": cat.tags(som),
         "categoryId": "10", "defaultLanguage": "en"}, "status": status}, media_body=MediaFileUpload("video.mp4", mimetype="video/mp4", chunksize=16 << 20, resumable=True))
     r = None
     while r is None: _, r = req.next_chunk(num_retries=5)
