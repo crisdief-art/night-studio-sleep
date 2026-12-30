@@ -3,7 +3,7 @@ Uso: python gerar.py --som marrom --modelo cidade --horas 10 --seed 1 --saida vi
 import argparse, os, shutil, subprocess, tempfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-import visual, mar3d
+import cenas, visual, mar3d
 from sons import gerar_audio
 from temas import TEMAS
 
@@ -81,11 +81,21 @@ def abertura_janela(saida, som, seg):
     d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", saida], capture_output=True, text=True, check=True).stdout)
     if abs(d - seg) > .1: raise RuntimeError(f"duracao {d}s")
 
+def _tela(f, som): return 1 - (1 - f) * (1 - np.clip(_quadro3d(f"tempo-{CLIMA[som]}.mp4", 4.2) * 2.4, 0, 1))
 def capa_3d(saida, som):
-    """Miniatura chamativa (27/12/2026): a lua gigante no mar com lanternas e letras enormes, na cor do som."""
-    nome, _, cor = TEMAS[som]; f = np.clip(mar3d.pintar(_quadro3d("mar.mp4", 7.5), som) * 1.22, 0, 1)
-    if som in CLIMA: f = 1 - (1 - f) * (1 - np.clip(_quadro3d(f"tempo-{CLIMA[som]}.mp4", 4.2) * 2.4, 0, 1))   # chuva ou neve bem visivel
-    im = Image.fromarray((f * 255).astype(np.uint8)).crop((330, 0, 1920, 894)).resize((1920, 1080), Image.BICUBIC).convert("RGBA")
+    """Miniatura do tema (30/12/2026): a cena real do som, ou a lua em 3D na cor do ruido / com a onda da frequencia, e letras enormes."""
+    nome, _, cor = TEMAS[som]
+    if cenas.tem(som):
+        t, luz, _ = cenas.CENAS[som]; foto = os.path.join(PASTA_3D, f"capa-{som}.jpg")   # trovao: quadro do relampago mais forte
+        f = np.array(Image.open(foto).convert("RGB")) / 255. if os.path.exists(foto) else np.clip(_quadro3d(cenas.arquivo(som), t) * luz, 0, 1)
+        if som in cenas.CLIMA_3D: f = _tela(f, som)
+        im = Image.fromarray((f * 255).astype(np.uint8)).convert("RGBA")
+    else:
+        f = np.clip(mar3d.pintar(_quadro3d("mar.mp4", 7.5), som, True) * 1.22, 0, 1)
+        if som in CLIMA: f = _tela(f, som)   # chuva ou neve bem visivel
+        im = Image.fromarray((f * 255).astype(np.uint8)).crop((330, 0, 1920, 894)).resize((1920, 1080), Image.BICUBIC).convert("RGBA")
+        if visual.tem_sinal(som):
+            p = os.path.join(tempfile.mkdtemp(), "s.png"); im.alpha_composite(Image.open(visual.sinal_png(som, 1.2, 860, 1920, 540, 190, p)).convert("RGBA"))
     g = Image.new("L", (1920, 1)); g.putdata([int(150 * max(0, 1 - x / 1000)) for x in range(1920)])
     s = Image.new("RGBA", im.size, (4, 6, 16, 255)); s.putalpha(g.resize(im.size)); im.alpha_composite(s)
     a, b = nome.split(" ", 1); c = tuple(int(255 - (255 - 255 * x / max(cor)) * .72) for x in cor)
@@ -95,12 +105,15 @@ def capa_3d(saida, som):
     im.convert("RGB").resize((1280, 720), Image.LANCZOS).save(saida, quality=92)
 
 def abertura_3d(saida, som, seg):
-    """A lua se poe no mar junto com a contagem de 1:30 e a tela fica preta. Ceu e mar na cor do som; chuva ou neve quando for o caso."""
-    ent, fl = mar3d.fundo(som, CLIMA.get(som), False, os.path.dirname(os.path.abspath(saida)), f"setpts=PTS*{seg / INTRO:.5f},fps={FPS_V}"); n = len(ent)
-    ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", *sum(ent, []), "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-filter_complex",
+    """O 1:30 inicial no clima do titulo: a cena do tema escurece junto com a contagem ate a tela ficar preta. Sem cena propria, a lua se poe no mar."""
+    tmp = os.path.dirname(os.path.abspath(saida)); onda = not cenas.tem(som) and visual.tem_sinal(som); q = FPS_V if onda else FPS
+    if cenas.tem(som): ent, fl = cenas.fundo(som, CLIMA.get(som), tmp, seg, FPS_V)
+    else: ent, fl = mar3d.fundo(som, CLIMA.get(som), False, tmp, f"setpts=PTS*{seg / INTRO:.5f},fps={FPS_V}")
+    n = len(ent)
+    ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", *sum(ent, []), "-f", "rawvideo", "-pix_fmt", "bgra", "-s", "1920x1080", "-r", str(q), "-i", "-", "-filter_complex",
         fl + f"[c][{n}:v]overlay=alpha=premultiplied:format=gbrp[v];[v]fps={FPS_V},scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,fade=t=out:st={max(seg - 3, 0)}:d=3,{COR}[f]",
         "-map", "[f]", "-t", str(seg), *X264, saida], stdin=subprocess.PIPE)
-    for q in range(seg * FPS): ff.stdin.write(visual.textos_janela(som, q / FPS))
+    for i in range(seg * q): ff.stdin.write(visual.textos_janela(som, i / q, onda))
     ff.stdin.close()
     if ff.wait(): raise RuntimeError("ffmpeg")
     d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", saida], capture_output=True, text=True, check=True).stdout)

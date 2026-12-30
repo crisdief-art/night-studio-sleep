@@ -238,9 +238,30 @@ def pixels(modelo, som, t, capa=False):
     """Copia os pixels com a imagem ainda viva na memoria (sem isso o servidor pode travar)."""
     s = quadro(modelo, som, t, capa); b = bytes(s.get_data()); s.finish(); return b
 
-def textos_janela(som, t):
+def tem_sinal(som): return som in BINAURAIS or som[1:].isdigit() or som == "coracao"
+def sinal(c, som, t, x0, x1, y, alt):
+    """A onda do som, acesa na frente da lua: uma nas frequencias em Hz, duas que se cruzam nos binaurais, o pulso no batimento."""
+    k = mix(cor(som), (1, 1, 1), .25); n = 240; duas = som in BINAURAIS
+    ciclos = 3.2 if duas else 2.5 + 5 * min(1, int(som[1:]) / 888) if som[1:].isdigit() else 0
+    c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for j in range(2 if duas else 1):
+        q = [i / n for i in range(n + 1)]; cj = k if j == 0 else mix(OURO, (1, 1, 1), .2)
+        if som == "coracao": v = [sum(a * math.exp(-(((x * 2 - t * .35) % 1 - m) / s) ** 2) for a, m, s in ((.12, .28, .03), (-.22, .385, .012), (1, .42, .016), (-.4, .455, .014), (.22, .62, .04))) for x in q]
+        else: v = [math.sin(x * 2 * math.pi * (ciclos + .55 * j) - t * (1.3 + .25 * j)) for x in q]
+        for larg, a in ((70, .07), (44, .12), (26, .28), (13, 1), (5, .9)):
+            g = cairo.LinearGradient(x0, 0, x1, 0)
+            for p, z in ((0, 0), (.16, 1), (.84, 1), (1, 0)): g.add_color_stop_rgba(p, *(cj if larg > 5 else (1, 1, 1)), a * z)
+            c.set_source(g); c.set_line_width(larg)
+            for x, w in zip(q, v): c.line_to(x0 + x * (x1 - x0), y - w * alt * (math.sin(math.pi * x) ** .6 if x < 1 else 0))
+            c.stroke()
+
+def sinal_png(som, t, x0, x1, y, alt, arq):
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); sinal(cairo.Context(s), som, t, x0, x1, y, alt); s.write_to_png(arq); return arq
+
+def textos_janela(som, t, com_sinal=False):
     """Textos transparentes por cima da abertura 3D da janela."""
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c = cairo.Context(s); k = mix(cor(som), CREME, .25); a, b = nome_de(som)
+    if com_sinal: c.push_group(); sinal(c, som, t, 900, 1900, 430, 120); c.pop_group_to_source(); c.paint_with_alpha(1 - .88 * suave((t / DUR - .2) / .75))   # apaga junto com a cena
     marca(c, 70, 60, 190); texto(c, a, 100, 375, 112, CREME, True, largura=800); texto(c, b, 100, 492, 112, k, True, largura=800)
     onda(c, som, t, 104, 556, 420, 54, k); frase(c, 100, 706, 44, 820)
     texto(c, "Black screen in", 100, 868, 40, OURO); contagem(c, t, 94, 1005, 145)

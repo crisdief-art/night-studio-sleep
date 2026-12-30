@@ -63,6 +63,9 @@ def som_do_dia(dia):
 def origem(som):
     import natureza
     return natureza.creditos(som) if som in natureza.CENAS else "The sound is digitally generated."
+def credito_video(som):
+    import cenas
+    return cenas.credito(som)
 def modelo_do_dia(dia):
     n = (dia - INICIO).days
     return MODELOS[(n + n // 50) % len(MODELOS)]
@@ -179,7 +182,7 @@ The world is awake. You can rest now.
 
 Night Studio Sleep posts new sleep sounds every other day. Subscribe and keep one ready for your next rest.
 
-Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. {origem(som)}
+Keep the volume low and comfortable. This is relaxation audio, not a medical treatment. {origem(som)}{credito_video(som)}
 
 #blackscreen #sleepsounds #deepsleep"""
 def tags(som):
