@@ -247,13 +247,23 @@ def sinal(c, som, t, x0, x1, y, alt):
     for j in range(2 if duas else 1):
         q = [i / n for i in range(n + 1)]; cj = k if j == 0 else mix(OURO, (1, 1, 1), .2)
         if som == "coracao": v = [sum(a * math.exp(-(((x * 2 - t * .35) % 1 - m) / s) ** 2) for a, m, s in ((.12, .28, .03), (-.22, .385, .012), (1, .42, .016), (-.4, .455, .014), (.22, .62, .04))) for x in q]
-        else: v = [math.sin(x * 2 * math.pi * (ciclos + .55 * j) - t * (1.3 + .25 * j)) for x in q]
+        else: v = [math.sin(x * 2 * math.pi * (ciclos + .55 * j) - t * math.pi * (.4 + .1 * j)) for x in q]
         for larg, a in ((70, .07), (44, .12), (26, .28), (13, 1), (5, .9)):
             g = cairo.LinearGradient(x0, 0, x1, 0)
             for p, z in ((0, 0), (.16, 1), (.84, 1), (1, 0)): g.add_color_stop_rgba(p, *(cj if larg > 5 else (1, 1, 1)), a * z)
             c.set_source(g); c.set_line_width(larg)
             for x, w in zip(q, v): c.line_to(x0 + x * (x1 - x0), y - w * alt * (math.sin(math.pi * x) ** .6 if x < 1 else 0))
             c.stroke()
+
+def sinal_video(som, seg, y, alt, arq, w=1080, h=1920, fps=30):
+    """A onda em video transparente, para as versoes em pe. Repete sem emenda a cada 20 s."""
+    import subprocess
+    ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-vf", "unpremultiply=inplace=1", "-c:v", "qtrle", "-pix_fmt", "argb", arq], stdin=subprocess.PIPE)
+    for i in range(round(seg * fps)):
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h); sinal(cairo.Context(s), som, i / fps, 30, w - 30, y, alt); s.flush(); ff.stdin.write(bytes(s.get_data())); s.finish()
+    ff.stdin.close()
+    if ff.wait(): raise RuntimeError("ffmpeg (onda)")
+    return arq
 
 def sinal_png(som, t, x0, x1, y, alt, arq):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); sinal(cairo.Context(s), som, t, x0, x1, y, alt); s.write_to_png(arq); return arq

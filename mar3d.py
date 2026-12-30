@@ -30,7 +30,7 @@ def fundo(som, clima, pe, pasta, vel="null"):
     """Entradas e filtros da cena pronta, com chuva ou neve se for o caso. Entrega em [c]; os textos entram depois, na entrada len(entradas)."""
     s = "-pe" if pe else ""; arq = os.path.join(PASTA_3D, f"mar{s}.mp4")
     ent = [[*(["-stream_loop", "-1"] if pe else []), "-i", arq]]
-    fl = f"[0:v]{vel},{RGB},lut3d=file={lut(os.path.join(pasta, 'cor.cube'), som, lua=not pe)}[c0];"
+    fl = f"[0:v]{vel},{RGB},lut3d=file={lut(os.path.join(pasta, 'cor.cube'), som, lua=True)}[c0];"
     if clima: ent.append(["-stream_loop", "-1", "-i", os.path.join(PASTA_3D, f"tempo-{clima}{s}.mp4")]); fl += f"[1:v]{RGB}[k];[c0][k]blend=all_mode=screen:shortest=1[c];"
     else: fl += "[c0]null[c];"
     return ent, fl

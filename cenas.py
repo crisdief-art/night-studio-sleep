@@ -16,6 +16,25 @@ def arquivo(som): return f"tema-{som}.mp4"
 def tem(som): return som in CENAS and os.path.exists(os.path.join(PASTA, arquivo(som)))
 def credito(som): return f" Video by {CENAS[som][2]} on Pexels." if tem(som) else ""
 
+# versoes em pe (TikTok, chamadas e Shorts): abertura/tema-<som>-pe.mp4, com outros clipes, gravados em pe
+AUTORES_PE = {"neve": "iPhone Snaps", "nevasca": "Ekrem Metin", "chuvaforte": "Arto Suraj", "chuva": "gusat silviu", "janela": "Phil Desforges", "carro": "Evgenij Mikhailov",
+    "barraca": "cottonbro studio", "trovao": "Matthias Groeneveld", "tempestade": "Dhruv Jangid", "trovaolonge": "Luz Calor Som", "mata": "Shilpesh Patil", "chuvavento": "Atahan Demir",
+    "mar": "Nui Malama", "riacho": "Engin Akyurt", "grilos": "Nui Malama", "vento": "Nui Malama", "lareira": "Yunus KARA", "ventilador": "Phát Trương", "aviao": "Kelly"}
+ONDA_Y, ONDA_ALT = 870, 150   # altura da onda, na frente da lua em pe
+def arquivo_pe(som): return os.path.join(PASTA, f"tema-{som}-pe.mp4")
+def tem_pe(som): return som in AUTORES_PE and os.path.exists(arquivo_pe(som))
+def credito_pe(som): return f" Video by {AUTORES_PE[som]} on Pexels." if tem_pe(som) else ""
+def duracao(arq):
+    import subprocess
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", arq], capture_output=True, text=True, check=True).stdout)
+def fundo_pe(som, clima):
+    """Como o mar3d.fundo, com a cena do tema em pe. Entrega em [c] e diz quantos quadros o laco precisa ter para nao dar salto."""
+    rgb = "scale=in_color_matrix=bt709:in_range=tv,format=gbrp"; d = duracao(arquivo_pe(som)); ent = [["-stream_loop", "-1", "-i", arquivo_pe(som)]]; fl = f"[0:v]{rgb}[a];"
+    if clima and som in CLIMA_3D:
+        ent.append(["-stream_loop", "-1", "-i", os.path.join(PASTA, f"tempo-{clima}-pe.mp4")]); fl += f"[1:v]{rgb}[k];[a][k]blend=all_mode=screen[c];"; d = 20
+    else: fl += "[a]null[c];"
+    return ent, fl, round(d * 30)
+
 def sombra(arq, forca=165):
     """Escurece o lado esquerdo, onde ficam os textos."""
     g = Image.new("L", (1920, 1)); g.putdata([int(forca * min(1, max(0, 1.25 - x / 1000))) for x in range(1920)])

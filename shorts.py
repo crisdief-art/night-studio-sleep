@@ -1,6 +1,6 @@
 """Um Short por dia no YouTube (pedido de 27/12/2026), feito com a chamada curta e final proprio. shorts.txt: desligado, teste (so monta) ou ligado."""
 import datetime as dt, os
-import chamada
+import cenas, chamada
 import catalogo as cat
 from catalogo import som_do_dia
 CANAL, HORA, FIXO = "nightstudiosleep", 10, 930000   # CANAL e a trava: nunca publica em outro canal
@@ -8,7 +8,7 @@ BRT = dt.timezone(dt.timedelta(hours=-3))
 GANCHOS = ["Night shift over? Rest here", "Sunrise is your bedtime", "Trying to sleep during the day?", "Still awake after your shift?", "The world is loud. Sleep anyway"]
 def textos(som, dia):
     return (f"{GANCHOS[dia.toordinal() % len(GANCHOS)]} 🌙 {cat.SONS[som][0]} #shorts",
-        f"{cat.SONS[som][2]}\n\nMade for night shift workers who sleep during the day. The full 10 hours with BLACK SCREEN are on this channel: Night Studio Sleep.\n\nThis is relaxation audio, not a medical treatment. {cat.origem(som)}\n\n#nightshift #sleepsounds #shorts", cat.tags(som))
+        f"{cat.SONS[som][2]}\n\nMade for night shift workers who sleep during the day. The full 10 hours with BLACK SCREEN are on this channel: Night Studio Sleep.\n\nThis is relaxation audio, not a medical treatment. {cat.origem(som)}{cenas.credito_pe(som)}\n\n#nightshift #sleepsounds #shorts", cat.tags(som))
 def conectar():
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build

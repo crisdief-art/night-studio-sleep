@@ -3,7 +3,7 @@ Uso: python tiktok.py --som tempestade --seed 1 --frase "..." --saida tiktok.mp4
 import argparse, os, shutil, subprocess, tempfile
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 import cairocffi as cairo
-import visual as v, mar3d
+import cenas, visual as v, mar3d
 from gerar import CLIMA, COR
 from sons import gerar_audio
 from temas import TEMAS
@@ -25,11 +25,17 @@ def contagem(seg):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, TW, TH); c = cairo.Context(s); v.contagem(c, v.DUR - seg, TW/2, 84, 94, alinha="m"); s.flush(); r = bytes(s.get_data()); s.finish(); return r
 
 def cena(tmp, som, frase, saida):
-    """Laco de 20 s: a lua gigante no mar e as lanternas subindo, na cor do som, com chuva ou neve quando for o caso."""
-    ent, fl = mar3d.fundo(som, CLIMA.get(som), True, tmp); textos(som, frase, os.path.join(tmp, "texto.png"))
+    """Laco sem emenda: a cena real do tema, ou a lua gigante no mar na cor do som, com a onda nas frequencias."""
+    textos(som, frase, os.path.join(tmp, "texto.png")); quadros = 20 * F
+    if cenas.tem_pe(som): ent, fl, quadros = cenas.fundo_pe(som, CLIMA.get(som))   # cena real do tema
+    else:
+        ent, fl = mar3d.fundo(som, CLIMA.get(som), True, tmp)
+        if v.tem_sinal(som):   # a onda do som na frente da lua
+            fl += f"[c][{len(ent)}:v]overlay=format=gbrp[o];"; ent.append(["-i", v.sinal_video(som, 20, cenas.ONDA_Y, cenas.ONDA_ALT, os.path.join(tmp, "onda.mov"))]); fl = fl + "[o]null[c2];"
+    u = "c2" if "[c2]" in fl else "c"
     subprocess.run(["ffmpeg", "-y", "-v", "error", *sum(ent, []), "-i", os.path.join(tmp, "texto.png"), "-filter_complex",
-        fl + f"[c][{len(ent)}:v]overlay=format=gbrp[v];[v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{COR}[f]",
-        "-map", "[f]", "-frames:v", str(20*F), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-bf", "0", "-r", str(F), saida], check=True)
+        fl + f"[{u}][{len(ent)}:v]overlay=format=gbrp[v];[v]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{COR}[f]",
+        "-map", "[f]", "-frames:v", str(quadros), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-bf", "0", "-r", str(F), saida], check=True)
 
 def gerar(som, seed, saida, frase=None, minutos=MIN):
     if frase is None:   # frase da noite, a mesma do YouTube
