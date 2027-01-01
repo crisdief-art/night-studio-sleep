@@ -1,5 +1,5 @@
 """Publica no TikTok pelo Zernio, no mesmo horario do YouTube. tiktok.txt: desligado, conferir (testa a chave), teste (so monta) ou ligado."""
-import datetime as dt, json, os, subprocess, sys, urllib.error, urllib.request
+import datetime as dt, json, os, subprocess, sys, time, urllib.error, urllib.request
 import tiktok
 from canal_tiktok import CONTA, HORA, IA, FIXO, legenda, som_do_dia, dia_de_video   # CONTA e a trava: nunca publica em outra conta
 API = "https://api.zernio.com/v2"; BRT = dt.timezone(dt.timedelta(hours=-3))
@@ -8,7 +8,14 @@ def chamar(met, cam, corpo=None, chave=None):
     if chave: h["Idempotency-Key"] = chave
     try: return json.load(urllib.request.urlopen(urllib.request.Request(API + cam, json.dumps(corpo).encode() if corpo else None, h, method=met), timeout=120))
     except urllib.error.HTTPError as e: raise SystemExit(f"Zernio recusou ({e.code}): {e.read().decode()[:400]}")
-def conta():
+def conta(tentativas=3, espera=300):
+    """Confere a conta; se o TikTok recusar por excesso de pedidos, espera 5 minutos e tenta de novo (ate 3 vezes)."""
+    for n in range(tentativas + 1):
+        try: return _conta()
+        except SystemExit as e:
+            if n == tentativas or "rate limit" not in str(e).lower(): raise
+            print(f"O TikTok pediu para esperar (limite de pedidos). Nova tentativa em {espera // 60} minutos ({n + 1} de {tentativas})."); time.sleep(espera)
+def _conta():
     if not os.environ.get("ZERNIO_API_KEY"): raise SystemExit("Falta a chave ZERNIO_API_KEY no GitHub.")
     c = [a for a in chamar("GET", "/accounts?platform=tiktok&limit=100")["data"] if a["username"] == CONTA]
     if not c: raise SystemExit(f"A conta @{CONTA} nao esta conectada no Zernio. Nada foi publicado.")
